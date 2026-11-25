@@ -45,6 +45,8 @@ const (
 	OrderByDeviceUuidAsc     OrderBy = "uuid-asc"
 	OrderByDeviceUuidDesc    OrderBy = "uuid-desc"
 
+	MaxUpdateTarballTotalDiskSize = storage.MaxUpdateTarballTotalDiskSize
+
 	ConfigHistoryLimit = storage.ConfigHistoryLimit
 	ConfigSotaOverride = storage.ConfigSotaOverride
 )
@@ -73,10 +75,11 @@ var (
 
 	ValidConfigsReasonRegex = storage.ValidConfigsReasonRegex
 
-	IsDbError             = storage.IsDbError
-	ErrDbConstraintUnique = storage.ErrDbConstraintUnique
-	ErrInvalidUpdate      = storage.ErrInvalidUpdate
-	ErrUpdateInUse        = storage.ErrUpdateInUse
+	IsDbError                = storage.IsDbError
+	ErrDbConstraintUnique    = storage.ErrDbConstraintUnique
+	ErrTarUnpackExceedsLimit = storage.ErrTarUnpackExceedsLimit
+	ErrInvalidUpdate         = storage.ErrInvalidUpdate
+	ErrUpdateInUse           = storage.ErrUpdateInUse
 )
 
 // DeviceListOpts lets you set the order devices will be returned

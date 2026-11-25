@@ -59,7 +59,11 @@ func (h handlers) updateCreate(c echo.Context) error {
 	defer payload.Close() //nolint:errcheck
 
 	if err := h.storage.CreateUpdate(tag, update, user.Username, opts, payload); err != nil {
+		var httpErr *echo.HTTPError
 		switch {
+		case errors.Is(err, storage.ErrTarUnpackExceedsLimit),
+			errors.As(err, &httpErr) && httpErr.Code == http.StatusRequestEntityTooLarge:
+			return EchoError(c, err, http.StatusRequestEntityTooLarge, err.Error())
 		case errors.Is(err, storage.ErrInvalidUpdate):
 			return EchoError(c, err, http.StatusBadRequest, err.Error())
 		case errors.Is(err, storage.ErrDbConstraintUnique):

@@ -22,10 +22,10 @@ type handlers struct {
 
 var EchoError = server.EchoError
 
-func RegisterHandlers(e *echo.Echo, ca *DeviceCa, storage *storage.Storage, userStorage *users.Storage, a auth.Provider) {
+func RegisterHandlers(e *echo.Echo, ca *DeviceCa, apiStorage *storage.Storage, userStorage *users.Storage, a auth.Provider) {
 	h := handlers{
 		ca:      ca,
-		storage: storage,
+		storage: apiStorage,
 		users:   userStorage,
 	}
 
@@ -79,7 +79,9 @@ func RegisterHandlers(e *echo.Echo, ca *DeviceCa, storage *storage.Storage, user
 	upd.Use(validateUpdateParams)
 	upd.GET("", h.updateList, requireScope(users.ScopeUpdatesR))
 	upd.POST("/:tag/:update", h.updateCreate, requireScope(users.ScopeUpdatesRU),
-		gzipContentTypeAsContentEncoding, middleware.Decompress())
+		gzipContentTypeAsContentEncoding, middleware.DecompressWithConfig(middleware.DecompressConfig{
+			MaxDecompressedSize: storage.MaxUpdateTarballTotalDiskSize,
+		}))
 	upd.DELETE("/:update", h.updateDelete, requireScope(users.ScopeUpdatesD))
 	upd.GET("/:update/summary", h.updateSummary, requireScope(users.ScopeUpdatesR))
 	upd.GET("/:update/query", h.updateQuery, requireScope(users.ScopeUpdatesR))
