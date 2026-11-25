@@ -20,7 +20,7 @@ const (
 	// The biggest docker layer we've seen so far is a bit above 1 GB.
 	// Regular customers' build is usually a few GB.
 	maxUpdateTarballItemFileSize  int64 = 1 << 31 // 2 GB
-	maxUpdateTarballTotalDiskSize int64 = 1 << 35 // 32 GB
+	MaxUpdateTarballTotalDiskSize int64 = 1 << 35 // 32 GB
 )
 
 var ErrInvalidUpdate = errors.New("invalid update archive")
@@ -120,7 +120,7 @@ func (s updatesFsHandleWrap) SaveUpload(tag, update string, payload io.Reader, t
 		TarUnpackUseTmpFile("update.tar"),
 		TarUnpackUseTmpDir(txDir),
 		TarUnpackMaxItemFileSize(maxUpdateTarballItemFileSize),
-		TarUnpackMaxTotalDiskSize(maxUpdateTarballTotalDiskSize),
+		TarUnpackMaxTotalDiskSize(MaxUpdateTarballTotalDiskSize),
 		TarUnpackOnEvents(tarUnpackEvents{
 			onTmpCleanupError: onCleanupFailure,
 			onTarHeaderSeen: func(hdr *TarHeader) (skip bool, err error) {
