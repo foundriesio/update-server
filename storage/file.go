@@ -147,6 +147,7 @@ type FsHandle struct {
 
 func NewFs(root string) (*FsHandle, error) {
 	fs := &FsHandle{Config: FsConfig(root)}
+	fs.Configs.fs = fs
 	for _, entry := range []struct {
 		path   string
 		handle *osRootHandle

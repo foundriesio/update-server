@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/foundriesio/update-server/clock"
+	"github.com/foundriesio/update-server/notifications"
 )
 
 // Outer directory structure:
@@ -40,6 +41,7 @@ func (e ErrConfigUploadBroken) Error() string {
 }
 
 type ConfigsFsHandle struct {
+	fs *FsHandle
 	osRootHandle
 }
 
@@ -59,6 +61,7 @@ func (s ConfigsFsHandle) WriteFactoryConfig(content, username, reason string) er
 		if err := h.writeConfig(content, username, reason); err != nil {
 			return fmt.Errorf("unexpected error writing factory config: %w", err)
 		}
+		s.notify("config.updated", "factory", "", username, reason)
 		return nil
 	})
 }
@@ -106,6 +109,7 @@ func (s ConfigsFsHandle) WriteGroupConfig(name, content, username, reason string
 		if err := h.writeConfig(content, username, reason); err != nil {
 			return fmt.Errorf("unexpected error writing group config for %s: %w", name, err)
 		}
+		s.notify("config.updated", "group", name, username, reason)
 		return nil
 	})
 }
@@ -135,6 +139,7 @@ func (s ConfigsFsHandle) WriteDeviceConfig(uuid, content, username, reason strin
 		if err := h.writeConfig(content, username, reason); err != nil {
 			return fmt.Errorf("unexpected error writing device config for %s: %w", uuid, err)
 		}
+		s.notify("config.updated", "device", uuid, username, reason)
 		return nil
 	})
 }
@@ -171,6 +176,9 @@ func (s *ConfigsFsHandle) SaveUpload(payload io.Reader, onCleanupFailure func(er
 	}
 	s.Close()
 	s.root = newRoot
+	if err == nil {
+		s.notify("config.replaced", "all", "", "", "")
+	}
 	return err
 }
 
@@ -325,4 +333,17 @@ func (s configsFsHandle) readJournalNames() ([]string, error) {
 		}
 		return names, nil
 	}
+}
+
+func (s ConfigsFsHandle) notify(kind, scope, id, username, reason string) {
+	if s.fs == nil {
+		return
+	}
+	subject := notifications.Subject{Kind: "config"}
+	if scope == "device" {
+		subject.UUID = id
+	} else {
+		subject.Name = id
+	}
+	s.fs.Notify(kind, subject, map[string]string{"scope": scope, "created_by": username, "reason": reason})
 }

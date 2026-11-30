@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/foundriesio/update-server/notifications"
 	"github.com/foundriesio/update-server/storage"
 )
 
@@ -154,7 +155,10 @@ func (d Device) Delete() error {
 	if !storage.ValidDeviceUUID(d.Uuid) {
 		return fmt.Errorf("invalid device UUID: %q", d.Uuid)
 	}
-	err1 := d.storage.stmtDeviceDelete.run(d.Uuid)
+	changed, err1 := d.storage.stmtDeviceDelete.run(d.Uuid)
+	if err1 == nil && changed {
+		d.storage.notifyDevice("device.deleted", d.Uuid, struct{}{})
+	}
 	err2 := d.storage.fs.Devices.Delete(d.Uuid)
 	return errors.Join(err1, err2)
 }
@@ -287,7 +291,11 @@ func (s Storage) DeniedDevicesList() ([]string, error) {
 // deleted=1). It returns true when the device was found on the denied list and
 // is now active, false when the device does not exist or was already active.
 func (s Storage) UndenyDevice(uuid string) (bool, error) {
-	return s.stmtUndenyDevice.run(uuid)
+	changed, err := s.stmtUndenyDevice.run(uuid)
+	if err == nil && changed {
+		s.notifyDevice("device.allowed", uuid, struct{}{})
+	}
+	return changed, err
 }
 
 func (s Storage) DeviceGet(uuid string) (*Device, error) {
@@ -380,7 +388,11 @@ func (s Storage) DeviceCreate(uuid, cert string, labels Labels) error {
 	if !storage.ValidDeviceUUID(uuid) {
 		return fmt.Errorf("invalid device UUID: %q", uuid)
 	}
-	return s.stmtDevicePut.run(uuid, cert, labels)
+	if err := s.stmtDevicePut.run(uuid, cert, labels); err != nil {
+		return err
+	}
+	s.notifyDevice("device.registered", uuid, map[string]any{"source": "api", "labels": labels})
+	return nil
 }
 
 // DeleteUpdate removes an update's database row and on-disk directory. It
@@ -532,11 +544,23 @@ func (s Storage) GetKnownDeviceLabelNames() ([]string, error) {
 func (s Storage) PatchDeviceLabels(labels map[string]*string, uuids []string) error {
 	// This function applies a merge-patch on top of existing labels:
 	// new labels are added, updated labels are replaced, null labels are removed, missing labels are left intact.
-	return s.stmtDeviceSetLabels.run(labels, uuids)
+	updated, err := s.stmtDeviceSetLabels.run(labels, uuids)
+	if err != nil {
+		return err
+	}
+	for uuid, result := range updated {
+		s.notifyDevice("device.labels_updated", uuid, map[string]any{"labels": result})
+	}
+	return nil
 }
 
 func (s Storage) SetUpdateName(tag, updateName string, uuids, groups []string) (effectiveUuids []string, err error) {
 	err = s.stmtDeviceSetUpdate.run(tag, updateName, uuids, groups, &effectiveUuids)
+	if err == nil {
+		for _, uuid := range effectiveUuids {
+			s.notifyDevice("device.update_assigned", uuid, map[string]string{"tag": tag, "update_name": updateName})
+		}
+	}
 	return
 }
 
@@ -759,22 +783,38 @@ func (s *stmtDeviceSetLabels) Init(db storage.DbHandle) (err error) {
 	s.Stmt, err = db.Prepare("apiDeviceSetName", `
 		UPDATE devices
 		SET labels=jsonb_patch(labels,?)
-		WHERE uuid IN (SELECT value from json_each(?))`,
+		WHERE uuid IN (SELECT value from json_each(?))
+ RETURNING uuid, json(labels)`,
 	)
 	return
 }
 
-func (s *stmtDeviceSetLabels) run(labels map[string]*string, uuids []string) error {
+func (s *stmtDeviceSetLabels) run(labels map[string]*string, uuids []string) (map[string]json.RawMessage, error) {
 	labelsStr, err := json.Marshal(labels)
 	if err != nil {
-		return fmt.Errorf("unexpected error marshalling labels to JSON: %w", err)
+		return nil, fmt.Errorf("unexpected error marshalling labels to JSON: %w", err)
 	}
 	uuidsStr, err := json.Marshal(uuids)
 	if err != nil {
-		return fmt.Errorf("unexpected error marshalling UUIDs to JSON: %w", err)
+		return nil, fmt.Errorf("unexpected error marshalling UUIDs to JSON: %w", err)
 	}
-	_, err = s.Stmt.Exec(labelsStr, uuidsStr)
-	return err
+	rows, err := s.Stmt.Query(labelsStr, uuidsStr)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close() //nolint:errcheck
+	result := make(map[string]json.RawMessage)
+	for rows.Next() {
+		var uuid, value string
+		if err := rows.Scan(&uuid, &value); err != nil {
+			return nil, err
+		}
+		result[uuid] = json.RawMessage(value)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return result, rows.Close()
 }
 
 type stmtDeviceGetLabels storage.DbStmt
@@ -872,13 +912,17 @@ func (s *stmtDeviceDelete) Init(db storage.DbHandle) (err error) {
 	s.Stmt, err = db.Prepare("apiDeviceDelete", `
 		UPDATE devices
 		SET deleted=1, labels='{}'
-		WHERE uuid=?`)
+		WHERE uuid=? AND deleted=0`)
 	return
 }
 
-func (s *stmtDeviceDelete) run(uuid string) error {
-	_, err := s.Stmt.Exec(uuid)
-	return err
+func (s *stmtDeviceDelete) run(uuid string) (bool, error) {
+	result, err := s.Stmt.Exec(uuid)
+	if err != nil {
+		return false, err
+	}
+	n, err := result.RowsAffected()
+	return n > 0, err
 }
 
 type stmtDevicePut storage.DbStmt
@@ -988,4 +1032,8 @@ func (s *stmtUpdateGet) run(name string) (u Update, err error) {
 	err = s.Stmt.QueryRow(name).Scan(
 		&u.Tag, &u.Name, &u.UploadedAt, &u.UploadedBy)
 	return
+}
+
+func (s Storage) notifyDevice(kind, uuid string, data any) {
+	s.fs.Notify(kind, notifications.Subject{Kind: "device", UUID: uuid}, data)
 }
