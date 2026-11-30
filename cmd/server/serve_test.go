@@ -64,7 +64,9 @@ func TestServe(t *testing.T) {
 
 	// Use an atomic for serveErr so errors from server.Run() can be saved while the test goroutine is reading it.
 	var serveErr atomic.Value
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		if err := server.Run(common); err != nil {
 			serveErr.Store(err)
 			// Unblock main thread and check an error over there
@@ -88,6 +90,8 @@ func TestServe(t *testing.T) {
 	require.Contains(t, err.Error(), "failed to verify certificate")
 
 	require.NoError(t, syscall.Kill(syscall.Getpid(), syscall.SIGINT))
+	<-done
+	require.Nil(t, serveErr.Load())
 }
 
 func TestParseTrustedProxies(t *testing.T) {

@@ -4,14 +4,17 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"sync"
 	"syscall"
 	"time"
 
+	"github.com/foundriesio/update-server/notifications"
 	"github.com/foundriesio/update-server/server"
 	"github.com/foundriesio/update-server/server/gateway"
 	"github.com/foundriesio/update-server/server/ui"
@@ -43,6 +46,10 @@ func (c *ServeCmd) Run(args CommonArgs) error {
 	if err != nil {
 		return err
 	}
+	cfg, err := notifications.Load(filepath.Join(args.DataDir, "notifications.json"))
+	if err != nil {
+		return fmt.Errorf("failed to load notifications: %w", err)
+	}
 	fs, err := storage.NewFs(args.DataDir)
 	if err != nil {
 		return fmt.Errorf("failed to load filesystem: %w", err)
@@ -54,6 +61,23 @@ func (c *ServeCmd) Run(args CommonArgs) error {
 	if err != nil {
 		return fmt.Errorf("failed to load database: %w", err)
 	}
+	defer db.Close() //nolint:errcheck
+	for _, endpoint := range cfg.Endpoints {
+		if endpoint.Disabled {
+			continue
+		}
+		dispatcher, err := notifications.New(cfg)
+		if err != nil {
+			return fmt.Errorf("failed to initialize notifications: %w", err)
+		}
+		fs.Notifications = dispatcher
+		defer func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			dispatcher.Shutdown(ctx)
+		}()
+		break
+	}
 	uiServer, err := ui.NewServer(args.ctx, db, fs, c.UiAddr, c.GatewayAddr, trustedProxies)
 	if err != nil {
 		return err
@@ -63,6 +87,9 @@ func (c *ServeCmd) Run(args CommonArgs) error {
 		return err
 	}
 
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGTERM, syscall.SIGINT)
+	defer signal.Stop(quit)
 	quitErr := make(chan error, 2)
 	uiServer.Start(quitErr)
 	gtwServer.Start(quitErr)
@@ -73,14 +100,10 @@ func (c *ServeCmd) Run(args CommonArgs) error {
 		c.startedCb(uiServer.GetAddress(), gtwServer.GetAddress())
 	}
 
-	// setup channel to gracefully terminate server
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGTERM, syscall.SIGINT)
-
 	select {
 	case err = <-quitErr:
 	case <-quit:
-		break
+	case <-args.ctx.Done():
 	}
 
 	var wg sync.WaitGroup
