@@ -54,6 +54,11 @@ The update server uses TUF to secure the delivery of update manifests. See
 ## API access
 Follow the [API](./docs/api.md) to learn how to access and use the REST API.
 
+## Notifications
+
+Configure [webhook notifications](./docs/notifications.md) to receive device
+reports and administrative changes in your own dashboard or service.
+
 ## Configuring authentication options
 Follow the [configuring authentication](./docs/auth.md) guide for chosing the
 method that meets your requirements.
