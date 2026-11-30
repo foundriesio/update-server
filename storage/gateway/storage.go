@@ -4,6 +4,7 @@
 package gateway
 
 import (
+	"crypto/sha256"
 	"crypto/x509"
 	"database/sql"
 	"encoding/json"
@@ -14,6 +15,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/foundriesio/update-server/notifications"
 	"github.com/foundriesio/update-server/storage"
 	"github.com/labstack/gommon/log"
 )
@@ -102,13 +104,16 @@ func (d *Device) CheckIn(targetName, tag, ostreeHash string, apps string) error 
 		// Skip database updating when all fields are the same and last checkin was less than a minute ago.
 		return nil
 	}
-	// Update in-memory device object fields to new actual values
+	if err := d.storage.stmtDeviceCheckIn.run(d.Uuid, targetName, tag, ostreeHash, apps, now); err != nil {
+		return err
+	}
 	d.Apps = apps
 	d.LastSeen = now
 	d.OstreeHash = ostreeHash
 	d.Tag = tag
 	d.TargetName = targetName
-	return d.storage.stmtDeviceCheckIn.run(d.Uuid, targetName, tag, ostreeHash, apps, now)
+	d.notify("device.checkin", map[string]any{"last_seen": now, "target_name": targetName, "tag": tag, "ostree_hash": ostreeHash, "docker_apps": apps})
+	return nil
 }
 
 func (d *Device) RotateCert(current, next *x509.Certificate) error {
@@ -123,6 +128,11 @@ func (d *Device) RotateCert(current, next *x509.Certificate) error {
 	nextHash := OldCertHash(next.Raw)
 
 	err1 := d.storage.stmtDeviceRotateCert.run(d.Uuid, nextPEM, currentHash, nextHash, expires)
+
+	if err1 == nil {
+		d.Cert = nextPEM
+		d.notify("device.certificate_rotated", map[string]string{"old_fingerprint": fmt.Sprintf("%x", sha256.Sum256(current.Raw)), "new_fingerprint": fmt.Sprintf("%x", sha256.Sum256(next.Raw))})
+	}
 
 	success := err1 == nil
 	corrId := fmt.Sprintf("certs-%d", time.Now().Unix())
@@ -140,9 +150,6 @@ func (d *Device) RotateCert(current, next *x509.Certificate) error {
 		slog.Error("Failed to record cert rotation event", "uuid", d.Uuid, "error", err)
 	}
 
-	if err1 == nil {
-		d.Cert = nextPEM
-	}
 	return err1
 }
 
@@ -175,6 +182,7 @@ func (d Device) ProcessEvents(events []storage.DeviceUpdateEvent) error {
 		if err := d.storage.fs.Devices.AppendFile(d.Uuid, name, string(bytes)+"\n"); err != nil {
 			return err
 		}
+		d.notify("device.ota_event", evt)
 		if status := evt.ParseStatus(); len(d.UpdateName) > 0 && len(d.Tag) > 0 {
 			status.Uuid = d.Uuid
 			bytes, err = json.Marshal(status)
@@ -198,6 +206,7 @@ func (d Device) SaveAppsStates(content string) error {
 	if err := d.storage.fs.Devices.WriteFile(d.Uuid, name, content); err != nil {
 		return err
 	}
+	d.notify("device.apps_state", json.RawMessage(content))
 	return d.storage.fs.Devices.RolloverFiles(d.Uuid, storage.StatesPrefix, d.storage.maxStates)
 }
 
@@ -210,7 +219,11 @@ func (d Device) SaveAppliedConfigs(cfg AppliedConfigs) error {
 	if err != nil {
 		return err
 	}
-	return d.storage.fs.Devices.WriteFile(d.Uuid, storage.ConfigAppliedFile, string(bytes))
+	if err := d.storage.fs.Devices.WriteFile(d.Uuid, storage.ConfigAppliedFile, string(bytes)); err != nil {
+		return err
+	}
+	d.notify("device.config_served", map[string]any{"applied_at": cfg.AppliedAt, "audit_trail": cfg.AuditTrail})
+	return nil
 }
 
 func (d Device) GetOstreeFilePath(file string) string {
@@ -317,6 +330,7 @@ func (s Storage) DeviceCreate(uuid, cert string) (*Device, error) {
 		LastSeen: now,
 		Cert:     cert,
 	}
+	d.notify("device.registered", map[string]any{"source": "gateway"})
 	return &d, nil
 }
 
@@ -433,4 +447,8 @@ func OldCertHash(data []byte) []byte {
 	h := fnv.New128a()
 	_, _ = h.Write(data)
 	return h.Sum(nil)
+}
+
+func (d Device) notify(kind string, data any) {
+	d.storage.fs.Notify(kind, notifications.Subject{Kind: "device", UUID: d.Uuid}, data)
 }

@@ -16,6 +16,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/foundriesio/update-server/notifications"
 )
 
 const (
@@ -129,6 +131,9 @@ func (c FsConfig) TufDir() string {
 }
 
 type FsHandle struct {
+	// Set before starting servers; nil disables notification publication.
+	Notifications notifications.Publisher
+
 	Config FsConfig
 
 	Audit   AuditLogsFsHandle
@@ -327,4 +332,10 @@ func (s osRootHandle) rolloverFiles(prefix string, max int) error {
 		}
 	}
 	return err
+}
+
+func (s *FsHandle) Notify(kind string, subject notifications.Subject, data any) {
+	if s.Notifications != nil {
+		s.Notifications.Publish(notifications.NewEvent(kind, subject, data))
+	}
 }
