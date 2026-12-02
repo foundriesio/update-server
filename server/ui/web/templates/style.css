@@ -1232,6 +1232,80 @@ dialog.file-content > article > section > ul {
 .sidenav-identity {
     display: none;
 }
+/* Drawer copy of the topbar's Docs link and theme toggle. */
+#sidenav nav.sidenav-global {
+    display: none;
+}
+.sidenav-global a svg {
+    margin-left: 6px;
+    vertical-align: -2px;
+}
+/* Pico pads nav items and pulls links back with a negative margin;
+   the button has no such margin, so drop the padding instead. */
+#sidenav nav ul li:has(> button.sidenav-theme) {
+    padding: 0;
+}
+#sidenav nav ul li button.sidenav-theme {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 9px 20px;
+    background: none;
+    border: none;
+    border-radius: 0;
+    color: var(--text-2);
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: color 0.1s;
+}
+#sidenav nav ul li button.sidenav-theme:hover {
+    color: var(--text-1);
+}
+#sidenav nav ul li button.sidenav-theme:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+}
+.sidenav-theme__track {
+    position: relative;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 34px;
+    height: 20px;
+    border: 1px solid var(--text-3);
+    border-radius: 10px;
+    transition: background-color 0.12s, border-color 0.12s;
+}
+.sidenav-theme__track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-3);
+    transition: transform 0.12s, background-color 0.12s;
+}
+.sidenav-theme[aria-checked="true"] .sidenav-theme__track {
+    background: var(--interactive);
+    border-color: var(--interactive);
+}
+.sidenav-theme[aria-checked="true"] .sidenav-theme__track::after {
+    /* Drawer surface reads as a cutout on the accent in both themes. */
+    background: var(--surface-2);
+    transform: translateX(14px);
+}
+@media (prefers-reduced-motion: reduce) {
+    .sidenav-theme__track,
+    .sidenav-theme__track::after {
+        transition: none;
+    }
+}
 .sidenav-identity__label {
     font-size: 0.75rem;
     color: var(--text-3);
@@ -1355,6 +1429,15 @@ dialog.file-content > article > section > ul {
     }
     .user-menu {
         display: none;
+    }
+    #topbar.has-drawer .topbar-right {
+        display: none;
+    }
+    #sidenav nav.sidenav-global {
+        display: block;
+        flex: 0 0 auto;
+        padding: 8px 0;
+        border-top: 1px solid var(--border-1);
     }
     .sidenav-identity {
         display: grid;

@@ -76,3 +76,29 @@ func TestShellListsIdentityInSidenav(t *testing.T) {
 	assert.Contains(t, html, `<strong class="sidenav-identity__name">operator</strong>`)
 	assert.Contains(t, html, `<span class="sidenav-identity__email">operator@example.test</span>`)
 }
+
+func TestShellMovesGlobalActionsIntoDrawer(t *testing.T) {
+	html := renderSettingsHTML(t, settingsTemplateCtx{
+		baseCtx: baseCtx{
+			Title:    "Settings",
+			User:     &users.User{Username: "operator"},
+			NavItems: []pagectx.NavItem{{Title: "Devices", Href: "/devices"}},
+		},
+	})
+
+	assert.Contains(t, html, `<header id="topbar" class="has-drawer">`)
+	assert.Contains(t, html, `<nav class="sidenav-global" aria-label="Global actions">`)
+	assert.Contains(t, html, `<button type="button" class="sidenav-theme" role="switch" aria-checked="false" data-theme-toggle>Dark mode`)
+	assert.Contains(t, html, `target="_blank" rel="noopener">Docs<span class="sr-only"> (opens in new tab)</span>`)
+	assert.Contains(t, html, `toggles = document.querySelectorAll('[data-theme-toggle]')`)
+}
+
+func TestShellKeepsGlobalActionsInTopbarWithoutDrawer(t *testing.T) {
+	html := renderSettingsHTML(t, settingsTemplateCtx{
+		baseCtx: baseCtx{Title: "Settings", User: &users.User{Username: "operator"}},
+	})
+
+	assert.Contains(t, html, `<header id="topbar">`)
+	assert.Contains(t, html, `<nav class="topbar-right" aria-label="Global actions">`)
+	assert.NotContains(t, html, `sidenav-global`)
+}
