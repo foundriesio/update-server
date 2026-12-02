@@ -632,11 +632,10 @@ func TestCoarsePointerShellControlsUseTouchSizedTargets(t *testing.T) {
         align-items: center;
         justify-content: center;
     }
-    summary.user-badge {
-        width: 44px !important;
-        height: 44px !important;
+    .user-badge {
+        width: 44px;
+        height: 44px;
     }
-    .topbar-right details.dropdown > summary + ul a,
     #sidenav nav ul li a {
         display: flex;
         min-height: 44px;

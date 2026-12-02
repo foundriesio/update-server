@@ -85,13 +85,15 @@
           </button>
 
           {{ if .User }}
-          <details class="dropdown">
-            <summary class="user-badge" aria-label="User menu">{{ initials .User.Username }}</summary>
-            <ul>
-              <li><a href="/settings">Settings</a></li>
-              <li><a href="/auth/logout">Logout</a></li>
-            </ul>
-          </details>
+          <div class="user-menu">
+            <a href="/settings" class="user-badge" aria-label="Settings" aria-describedby="user-card">{{ initials .User.Username }}</a>
+            <div class="user-card" id="user-card" role="tooltip">
+              <span class="user-card__avatar" aria-hidden="true">{{ initials .User.Username }}</span>
+              <span class="user-card__label">Logged in as</span>
+              <strong class="user-card__name">{{ .User.Username }}</strong>
+              {{ if .User.Email }}<span class="user-card__email">{{ .User.Email }}</span>{{ end }}
+            </div>
+          </div>
           {{ end }}
         </nav>
       </header>
@@ -105,6 +107,15 @@
             {{ end }}
           </ul>
         </nav>
+        {{ if .AccountNavItems }}
+        <nav class="sidenav-account" aria-label="Account">
+          <ul role="list">
+            {{ range .AccountNavItems }}
+              <li><a href="{{.Href}}" {{if .Selected}}class="active" aria-current="page"{{end}}>{{.Title}}</a></li>
+            {{ end }}
+          </ul>
+        </nav>
+        {{ end }}
         <div id="sidenav-version">{{.Version}}</div>
       </aside>
       <div id="sidenav-scrim" aria-hidden="true"></div>
@@ -267,6 +278,20 @@
         applyNavState();
         localStorage.setItem(NAV_STORAGE_KEY, String(!navExpanded));
       });
+    })();
+    </script>
+    {{ end }}
+
+    {{ if .User }}
+    <script>
+    (function () {
+      // Escape hides the hover card until the pointer or focus leaves (WCAG 1.4.13).
+      var menu = document.querySelector('.user-menu');
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') menu.classList.add('is-dismissed');
+      });
+      menu.addEventListener('mouseleave', function () { menu.classList.remove('is-dismissed'); });
+      menu.addEventListener('focusout', function () { menu.classList.remove('is-dismissed'); });
     })();
     </script>
     {{ end }}

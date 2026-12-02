@@ -23,6 +23,8 @@ type Base struct {
 	BrandName string
 	LogoPath  string
 	NavItems  []NavItem
-	CsrfToken string
-	Version   string
+	// AccountNavItems render below NavItems, apart from the app sections.
+	AccountNavItems []NavItem
+	CsrfToken       string
+	Version         string
 }

@@ -44,19 +44,24 @@ func (b PageBuilder) Base(c echo.Context, title, selected string) pagectx.Base {
 		logoPath = "/branding/" + b.branding.Logo
 	}
 	var user *users.User
-	var navItems []navItem
+	var navItems, accountNavItems []navItem
 	if session, ok := c.Request().Context().Value(ctxKeySession).(*auth.Session); ok && session != nil {
 		user = session.User
 		navItems = b.genNavItems(selected)
+		accountNavItems = []navItem{
+			{Title: "Settings", Href: "/settings", Selected: selected == "settings"},
+			{Title: "Log out", Href: auth.AuthLogoutPath},
+		}
 	}
 	return pagectx.Base{
-		User:      user,
-		Title:     title,
-		BrandName: b.branding.Title,
-		LogoPath:  logoPath,
-		NavItems:  navItems,
-		CsrfToken: csrfToken,
-		Version:   version.AssetVersion(),
+		User:            user,
+		Title:           title,
+		BrandName:       b.branding.Title,
+		LogoPath:        logoPath,
+		NavItems:        navItems,
+		AccountNavItems: accountNavItems,
+		CsrfToken:       csrfToken,
+		Version:         version.AssetVersion(),
 	}
 }
 
