@@ -1200,7 +1200,12 @@ dialog.file-content > article > section > ul {
 /* ── Side nav ──────────────────────────────────────────── */
 #sidenav {
     grid-area: sidenav;
-    background: var(--surface-2);
+    /* Bottom shade cues the hidden-scrollbar overflow; the local-attached
+       cover scrolls with the content and hides it once the end is reached. */
+    background:
+        linear-gradient(transparent, var(--surface-2) 70%) 0 100% / 100% 40px no-repeat local,
+        radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--text-1) 18%, transparent), transparent) 0 100% / 100% 14px no-repeat scroll,
+        var(--surface-2);
     border-right: 1px solid var(--border-1);
     /* Scrolls on short viewports so the account links stay reachable;
        scrollbar hidden by design. */
