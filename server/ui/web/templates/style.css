@@ -1073,10 +1073,6 @@ dialog.file-content > article > section > ul {
     align-items: center;
     gap: 20px;
 }
-/* Direct-child combinator: scopes this to the "Docs" link only. A plain
-   descendant selector also matched the Settings/Logout links inside
-   details.dropdown > ul — forcing this bar's white-on-brand-color text
-   onto the dropdown's light popup background, making them illegible. */
 .topbar-right > a {
     color: rgba(255, 255, 255, 0.75);
     text-decoration: none;
@@ -1089,47 +1085,108 @@ dialog.file-content > article > section > ul {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
 }
-summary.user-badge:focus-visible {
-    outline: 2px solid var(--focus-ring) !important;
+.user-menu {
+    position: relative;
+    display: flex;
+}
+.user-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--brand-accent) 25%, transparent);
+    border: 1px solid color-mix(in srgb, var(--brand-accent) 50%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+.user-badge:hover {
+    background: color-mix(in srgb, var(--brand-accent) 45%, transparent);
+    color: #fff;
+    text-decoration: none;
+}
+.user-badge:focus-visible {
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
 }
-summary.user-badge {
-    width: 28px !important;
-    height: 28px !important;
-    border-radius: 50% !important;
-    background: color-mix(in srgb, var(--brand-accent) 25%, transparent) !important;
-    border: 1px solid color-mix(in srgb, var(--brand-accent) 50%, transparent) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    color: #fff !important;
-    font-size: 0.75rem !important;
-    font-weight: 600 !important;
-    cursor: pointer !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    list-style: none !important;
-}
-summary.user-badge::-webkit-details-marker {
-    display: none !important;
-}
-summary.user-badge::marker {
-    display: none !important;
-}
-summary.user-badge::after {
-    display: none !important;
-    content: none !important;
-}
 
-/* The avatar badge sits at the far right edge of the topbar. Pico's default
-   dropdown menu anchors to the LEFT edge of its trigger and grows rightward
-   (details.dropdown>summary+ul { left: 0; }) — with a trigger this close to
-   the viewport's right edge, the menu runs off-screen and causes a horizontal
-   scrollbar on the whole page. Anchor it to the right edge of the avatar
-   instead, so it opens leftward and stays on-screen. */
-.topbar-right details.dropdown > summary + ul {
-    left: auto;
+/* Hover card: opens with no delay, unlike the native title tooltip. */
+.user-card {
+    position: absolute;
+    top: calc(100% + 12px);
     right: 0;
+    min-inline-size: 15rem;
+    max-inline-size: min(20rem, calc(100vw - 32px));
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: center;
+    padding: 14px 16px;
+    background: var(--surface-2);
+    color: var(--text-1);
+    border: 1px solid var(--border-2);
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition: opacity 0.12s ease-in, transform 0.12s ease-in, visibility 0s linear 0.12s;
+}
+/* Bridges the gap so the pointer can travel onto the card. */
+.user-card::before {
+    content: "";
+    position: absolute;
+    inset: -13px 0 100% 0;
+}
+.user-menu:not(.is-dismissed):hover .user-card,
+.user-menu:not(.is-dismissed):has(.user-badge:focus-visible) .user-card {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 0.12s ease-out, transform 0.12s ease-out, visibility 0s;
+}
+.user-card__avatar {
+    grid-row: span 3;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--brand-primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 600;
+}
+.user-card__label {
+    font-size: 0.75rem;
+    color: var(--text-3);
+}
+.user-card__name {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+.user-card__email {
+    font-size: 0.8125rem;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+}
+[data-theme="dark"] .user-card {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+[data-theme="dark"] .user-card__avatar {
+    background: var(--brand-accent);
+    color: var(--brand-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+    .user-card {
+        transform: none;
+    }
 }
 
 /* ── Side nav ──────────────────────────────────────────── */
@@ -1137,7 +1194,11 @@ summary.user-badge::after {
     grid-area: sidenav;
     background: var(--surface-2);
     border-right: 1px solid var(--border-1);
-    overflow: hidden;
+    /* Scrolls on short viewports so the account links stay reachable;
+       scrollbar hidden by design. */
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
     position: sticky;
     top: var(--topbar-h);
     height: calc(100vh - var(--topbar-h));
@@ -1148,6 +1209,11 @@ summary.user-badge::after {
     width: var(--nav-w);
     padding: 20px 0 0;
     flex: 1 0 auto;
+}
+#sidenav nav.sidenav-account {
+    flex: 0 0 auto;
+    padding: 8px 0;
+    border-top: 1px solid var(--border-1);
 }
 #sidenav-version {
     width: var(--nav-w);
@@ -1296,11 +1362,10 @@ summary.user-badge::after {
         align-items: center;
         justify-content: center;
     }
-    summary.user-badge {
-        width: 44px !important;
-        height: 44px !important;
+    .user-badge {
+        width: 44px;
+        height: 44px;
     }
-    .topbar-right details.dropdown > summary + ul a,
     #sidenav nav ul li a {
         display: flex;
         min-height: 44px;
