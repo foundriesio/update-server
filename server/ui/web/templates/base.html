@@ -107,6 +107,13 @@
             {{ end }}
           </ul>
         </nav>
+        {{ if .User }}
+        <div class="sidenav-identity">
+          <span class="sidenav-identity__label">Logged in as</span>
+          <strong class="sidenav-identity__name">{{ .User.Username }}</strong>
+          {{ if .User.Email }}<span class="sidenav-identity__email">{{ .User.Email }}</span>{{ end }}
+        </div>
+        {{ end }}
         {{ if .AccountNavItems }}
         <nav class="sidenav-account" aria-label="Account">
           <ul role="list">
