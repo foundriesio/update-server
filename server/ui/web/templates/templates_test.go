@@ -685,3 +685,17 @@ func TestPkiRegistryStylesAreScopedAndResponsive(t *testing.T) {
 		t.Error("style.css must not add a hover effect to the raw certificate summary")
 	}
 }
+
+func TestDrawerHidesTopbarGlobalActions(t *testing.T) {
+	cssBytes, err := Assets.ReadFile("style.css")
+	if err != nil {
+		t.Fatalf("ReadFile(style.css) error = %v", err)
+	}
+
+	want := `    #topbar.has-drawer .topbar-right {
+        display: none;
+    }`
+	if !strings.Contains(string(cssBytes), want) {
+		t.Error("style.css must hide the topbar global actions when the drawer holds them")
+	}
+}

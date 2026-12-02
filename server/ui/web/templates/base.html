@@ -49,7 +49,7 @@
   <body>
     <a href="#main" class="skip-link">Skip to main content</a>
     <div id="app">
-      <header id="topbar">
+      <header id="topbar"{{ if .NavItems }} class="has-drawer"{{ end }}>
         {{ if .NavItems }}
         <button id="nav-toggle" type="button" aria-expanded="true" aria-controls="sidenav" aria-label="Toggle navigation" title="Toggle navigation">
           <svg width="18" height="14" viewBox="0 0 18 14" fill="none" aria-hidden="true">
@@ -64,8 +64,8 @@
         <span class="topbar-brand">{{.BrandName}}</span>
 
         <nav class="topbar-right" aria-label="Global actions">
-          <a href="https://github.com/foundriesio/update-server/blob/main/README.md">Docs</a>
-          <button id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+          <a href="https://github.com/foundriesio/update-server/blob/main/README.md" target="_blank" rel="noopener">Docs<span class="sr-only"> (opens in new tab)</span></a>
+          <button id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode" data-theme-toggle>
             <svg class="icon-light" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <circle cx="8" cy="8" r="3.2" stroke="currentColor" stroke-width="1.3"/>
               <g stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
@@ -105,6 +105,17 @@
             {{ range .NavItems }}
               <li><a href="{{.Href}}" {{if .Selected}}class="active" aria-current="page"{{end}}>{{.Title}}</a></li>
             {{ end }}
+          </ul>
+        </nav>
+        {{/* Drawer-only copies of the topbar's global actions; CSS shows one set. */}}
+        <nav class="sidenav-global" aria-label="Global actions">
+          <ul role="list">
+            <li>
+              <a href="https://github.com/foundriesio/update-server/blob/main/README.md" target="_blank" rel="noopener">Docs<span class="sr-only"> (opens in new tab)</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+              </a>
+            </li>
+            <li><button type="button" class="sidenav-theme" role="switch" aria-checked="false" data-theme-toggle>Dark mode<span class="sidenav-theme__track" aria-hidden="true"></span></button></li>
           </ul>
         </nav>
         {{ if .User }}
@@ -210,7 +221,7 @@
       applyNavState();
 
       function getDrawerFocusable() {
-        return Array.prototype.slice.call(sidenav.querySelectorAll('a'));
+        return Array.prototype.slice.call(sidenav.querySelectorAll('a, button'));
       }
 
       function drawerKeydown(e) {
@@ -261,7 +272,8 @@
       }
 
       scrim.addEventListener('click', closeDrawer);
-      getDrawerFocusable().forEach(function (link) {
+      // Links navigate away; the theme switch keeps the drawer open.
+      sidenav.querySelectorAll('a').forEach(function (link) {
         link.addEventListener('click', closeDrawer);
       });
 
@@ -306,19 +318,26 @@
     <script>
     (function () {
       var THEME_STORAGE_KEY = 'theme';
-      var themeToggle = document.getElementById('theme-toggle');
+      var toggles = document.querySelectorAll('[data-theme-toggle]');
       var html = document.documentElement;
 
       function setTheme(theme) {
-        if (theme === 'dark') {
+        var dark = theme === 'dark';
+        if (dark) {
           html.setAttribute('data-theme', 'dark');
-          themeToggle.setAttribute('aria-label', 'Switch to light mode');
-          themeToggle.setAttribute('title', 'Switch to light mode');
         } else {
           html.removeAttribute('data-theme');
-          themeToggle.setAttribute('aria-label', 'Switch to dark mode');
-          themeToggle.setAttribute('title', 'Switch to dark mode');
         }
+        toggles.forEach(function (toggle) {
+          // The drawer switch announces state; the topbar icon announces its action.
+          if (toggle.getAttribute('role') === 'switch') {
+            toggle.setAttribute('aria-checked', String(dark));
+            return;
+          }
+          var label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+          toggle.setAttribute('aria-label', label);
+          toggle.setAttribute('title', label);
+        });
       }
 
       // Sync the button's label/title with whatever the head script decided
@@ -326,11 +345,13 @@
       // ran, in which case the button's default light-mode label is stale).
       setTheme(html.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 
-      themeToggle.addEventListener('click', function () {
-        var isDark = html.getAttribute('data-theme') === 'dark';
-        var next = isDark ? 'light' : 'dark';
-        setTheme(next);
-        localStorage.setItem(THEME_STORAGE_KEY, next);
+      toggles.forEach(function (toggle) {
+        toggle.addEventListener('click', function () {
+          var isDark = html.getAttribute('data-theme') === 'dark';
+          var next = isDark ? 'light' : 'dark';
+          setTheme(next);
+          localStorage.setItem(THEME_STORAGE_KEY, next);
+        });
       });
     })();
     </script>
