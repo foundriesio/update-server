@@ -1141,12 +1141,20 @@ dialog.file-content > article > section > ul {
     position: absolute;
     inset: -13px 0 100% 0;
 }
-.user-menu:not(.is-dismissed):hover .user-card,
 .user-menu:not(.is-dismissed):has(.user-badge:focus-visible) .user-card {
     opacity: 1;
     visibility: visible;
     transform: none;
     transition: opacity 0.12s ease-out, transform 0.12s ease-out, visibility 0s;
+}
+/* Touch devices would emulate hover on the first tap and swallow the link. */
+@media (hover: hover) {
+    .user-menu:not(.is-dismissed):hover .user-card {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        transition: opacity 0.12s ease-out, transform 0.12s ease-out, visibility 0s;
+    }
 }
 .user-card__avatar {
     grid-row: span 3;
@@ -1214,6 +1222,26 @@ dialog.file-content > article > section > ul {
     flex: 0 0 auto;
     padding: 8px 0;
     border-top: 1px solid var(--border-1);
+}
+/* Shown only in the drawer, where it replaces the topbar badge. */
+.sidenav-identity {
+    display: none;
+}
+.sidenav-identity__label {
+    font-size: 0.75rem;
+    color: var(--text-3);
+}
+.sidenav-identity__name {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--text-1);
+    overflow-wrap: anywhere;
+}
+.sidenav-identity__email {
+    font-size: 0.8125rem;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
 }
 #sidenav-version {
     width: var(--nav-w);
@@ -1317,6 +1345,20 @@ dialog.file-content > article > section > ul {
     }
     #sidenav.is-open {
         transform: translateX(0);
+    }
+    .user-menu {
+        display: none;
+    }
+    .sidenav-identity {
+        display: grid;
+        gap: 2px;
+        width: 280px;
+        flex-shrink: 0;
+        padding: 12px 20px 4px;
+        border-top: 1px solid var(--border-1);
+    }
+    #sidenav nav.sidenav-account {
+        border-top: none;
     }
     #sidenav-scrim {
         display: block;

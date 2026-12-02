@@ -62,3 +62,17 @@ func TestShellLinksBadgeToSettingsAndListsAccountNav(t *testing.T) {
 	assert.Contains(t, html, `<li><a href="/settings" class="active" aria-current="page">Settings</a></li>`)
 	assert.Contains(t, html, `<li><a href="/auth/logout" >Log out</a></li>`)
 }
+
+func TestShellListsIdentityInSidenav(t *testing.T) {
+	html := renderSettingsHTML(t, settingsTemplateCtx{
+		baseCtx: baseCtx{
+			Title:    "Settings",
+			User:     &users.User{Username: "operator", Email: "operator@example.test"},
+			NavItems: []pagectx.NavItem{{Title: "Devices", Href: "/devices"}},
+		},
+	})
+
+	assert.Contains(t, html, `<div class="sidenav-identity">`)
+	assert.Contains(t, html, `<strong class="sidenav-identity__name">operator</strong>`)
+	assert.Contains(t, html, `<span class="sidenav-identity__email">operator@example.test</span>`)
+}
