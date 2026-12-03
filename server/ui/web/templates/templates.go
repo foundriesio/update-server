@@ -16,7 +16,7 @@ import (
 	"github.com/foundriesio/update-server/clock"
 )
 
-//go:embed *.html *.css favicon.svg
+//go:embed *.html *.css favicon.svg aes-ctr.js
 var Assets embed.FS
 var Templates *template.Template
 
