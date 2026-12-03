@@ -24,7 +24,7 @@ func (h handlers) authDevice(next echo.HandlerFunc) echo.HandlerFunc {
 		cert := req.TLS.PeerCertificates[0]
 		uuid := cert.Subject.CommonName
 		ctx := req.Context()
-		log := CtxGetLog(ctx).With("device", uuid)
+		log := CtxGetLog(ctx).With("device", uuid, "tls_curve", req.TLS.CurveID.String())
 		ctx = CtxWithLog(ctx, log)
 
 		certPem := certPEM(cert)

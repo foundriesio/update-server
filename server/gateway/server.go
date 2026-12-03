@@ -61,10 +61,29 @@ func loadTlsConfig(fs *storage.FsHandle) (*tls.Config, error) {
 	cfg := &tls.Config{
 		Certificates: []tls.Certificate{kp},
 		ClientAuth:   tls.VerifyClientCertIfGiven,
-		MinVersion:   tls.VersionTLS12,
 		ClientCAs:    caPool,
 	}
+	applyTlsPolicy(cfg)
 	return cfg, nil
+}
+
+// applyTlsPolicy limits the gateway to TLS 1.3 and to the key exchange groups
+// below. The list is the strongest set every device client can negotiate:
+//   - SecP384r1MLKEM1024, MLKEM1024: CNSA 2.0 (ML-KEM-1024) for clients that
+//     offer them.
+//   - X25519MLKEM768: not CNSA, but the only PQC group device OpenSSL 3.5
+//     (aktualizr-lite) offers by default; without it those clients drop to
+//     classical P-384.
+//   - P-384: CNSA 1.0 fallback. The device Go clients (fioconfig, composectl,
+//     dockerd) have no ML-KEM: Go 1.22 lacks it, and the Go 1.26 builds embed
+//     tlsmlkem=0 and tlssecpmlkem=0 in their GODEBUG defaults. This is what
+//     keeps the gateway from being PQC-only.
+//
+// Go picks among them by its own preference order; this list only restricts
+// the set.
+func applyTlsPolicy(cfg *tls.Config) {
+	cfg.MinVersion = tls.VersionTLS13
+	cfg.CurvePreferences = []tls.CurveID{tls.SecP384r1MLKEM1024, tls.MLKEM1024, tls.X25519MLKEM768, tls.CurveP384}
 }
 
 func loadCas(fs *storage.FsHandle) (*x509.CertPool, error) {
