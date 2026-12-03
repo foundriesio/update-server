@@ -4,12 +4,10 @@
 # Two load balancers, because the two ports have incompatible requirements.
 #
 # Global external HTTPS LB for the UI (8080). It has to be an HTTPS LB rather
-# than a TCP passthrough: the web UI calls its own REST API over the network,
-# building the base URL from the request scheme, and the UI port is plain
-# HTTP. A TCP listener injects no headers, so the server would see "http",
-# emit http:// URLs and self-call port 80. The HTTPS LB sets X-Forwarded-Proto
-# natively. Session and CSRF cookies are also Secure+SameSite=Strict, so the
-# browser-facing origin must be HTTPS.
+# than a TCP passthrough: the UI port is plain HTTP, and a TCP listener
+# injects no headers, so the server would see "http" and emit http:// URLs.
+# The HTTPS LB sets X-Forwarded-Proto natively. Session and CSRF cookies are
+# also Secure+SameSite=Strict, so the browser-facing origin must be HTTPS.
 #
 # Regional external passthrough Network LB for the device gateway
 # (var.gateway_port), TCP passthrough only. The server terminates mTLS itself
