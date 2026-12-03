@@ -4,9 +4,7 @@
 package users
 
 import (
-	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha256"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -15,20 +13,8 @@ import (
 	"github.com/foundriesio/update-server/storage"
 )
 
-func (s Storage) hashSessionID(id string) (string, error) {
-	key, err := s.genTokenKey(id)
-	if err != nil {
-		return "", err
-	}
-	hasher := hmac.New(sha256.New, key)
-	if _, err := hasher.Write([]byte(id)); err != nil {
-		return "", fmt.Errorf("unable to hash session id: %w", err)
-	}
-	return fmt.Sprintf("%x", hasher.Sum(nil)), nil
-}
-
 func (s Storage) GetBySession(id string) (*User, error) {
-	hashed, err := s.hashSessionID(id)
+	hashed, err := s.hashSecret(id)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +41,7 @@ func (u User) CreateSession(remoteIP string, expires int64, scopes Scopes) (stri
 		return "", fmt.Errorf("requested scopes %s exceed allowed scopes %s", scopes.String(), u.AllowedScopes.String())
 	}
 	idStr := rand.Text()
-	hashed, err := u.h.hashSessionID(idStr)
+	hashed, err := u.h.hashSecret(idStr)
 	if err != nil {
 		return "", fmt.Errorf("unable to hash session id: %w", err)
 	}
@@ -69,7 +55,7 @@ func (u User) CreateSession(remoteIP string, expires int64, scopes Scopes) (stri
 }
 
 func (u User) DeleteSession(id string) error {
-	hashed, err := u.h.hashSessionID(id)
+	hashed, err := u.h.hashSecret(id)
 	if err != nil {
 		return fmt.Errorf("unable to hash session id: %w", err)
 	}

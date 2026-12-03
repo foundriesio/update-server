@@ -302,3 +302,36 @@ func TestTufRejectRootEscape(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "keep", string(content))
 }
+
+func TestLoadTufV1EncryptedKeys(t *testing.T) {
+	fs := newTufTestFs(t)
+	require.NoError(t, fs.Tuf.InitTuf())
+	hmacSecret, err := fs.Auth.GetHmacSecret()
+	require.NoError(t, err)
+
+	// Rewrite each key file the way releases before SHA-384 did.
+	for _, role := range tufRoles {
+		path := fs.Tuf.keyPath(role)
+		raw, err := fs.Tuf.root.ReadFile(path)
+		require.NoError(t, err)
+		v1Key, err := deriveKeyEncryptionKeyV1(hmacSecret, role)
+		require.NoError(t, err)
+		_, err = decryptBytes(v1Key, raw)
+		require.Error(t, err, "new key files must not use the v1 derivation")
+
+		v2Key, err := deriveKeyEncryptionKey(hmacSecret, role)
+		require.NoError(t, err)
+		plaintext, err := decryptBytes(v2Key, raw)
+		require.NoError(t, err)
+		legacy, err := encryptBytes(v1Key, plaintext)
+		require.NoError(t, err)
+		require.NoError(t, fs.Tuf.root.WriteFile(path, legacy, 0o600))
+	}
+
+	require.NoError(t, fs.Tuf.LoadTuf())
+	roots, err := fs.Tuf.GetRoots()
+	require.NoError(t, err)
+	for _, role := range tufRoles {
+		require.Equal(t, []string{fs.Tuf.signers[role].Id}, roots[0].Signed.Roles[role].KeyIDs)
+	}
+}

@@ -6,7 +6,7 @@ package users
 import (
 	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha256"
+	"crypto/sha512"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -27,29 +27,30 @@ type Token struct {
 	Value       string
 }
 
-func (s Storage) genTokenKey(token string) ([]byte, error) {
-	if len(token) < 17 {
-		return nil, fmt.Errorf("token too short to derive key")
+// hashSecret returns the stored form of a token or session ID: HMAC-SHA384, the
+// CNSA hash. Values stored as HMAC-SHA256 by older releases no longer match.
+func (s Storage) hashSecret(value string) (string, error) {
+	newHash := sha512.New384
+	if len(value) < 17 {
+		return "", fmt.Errorf("token too short to derive key")
 	}
-	salt := []byte(token[3:17])
-	key := make([]byte, 32)
-	if _, err := io.ReadFull(hkdf.New(sha256.New, s.hmacSecret, salt, nil), key); err != nil {
-		return nil, fmt.Errorf("unable to derive encryption key for token: %w", err)
+	salt := []byte(value[3:17])
+	key := make([]byte, newHash().Size())
+	if _, err := io.ReadFull(hkdf.New(newHash, s.hmacSecret, salt, nil), key); err != nil {
+		return "", fmt.Errorf("unable to derive encryption key for token: %w", err)
 	}
-	return key, nil
+	hasher := hmac.New(newHash, key)
+	if _, err := hasher.Write([]byte(value)); err != nil {
+		return "", fmt.Errorf("unable to hash token value: %w", err)
+	}
+	return fmt.Sprintf("%x", hasher.Sum(nil)), nil
 }
 
 func (s Storage) GetByToken(token string) (*User, error) {
-	key, err := s.genTokenKey(token)
+	hashed, err := s.hashSecret(token)
 	if err != nil {
 		return nil, err
 	}
-
-	hasher := hmac.New(sha256.New, key)
-	if _, err := hasher.Write([]byte(token)); err != nil {
-		return nil, fmt.Errorf("unable to hash token value: %w", err)
-	}
-	hashed := fmt.Sprintf("%x", hasher.Sum(nil))
 	t, userID, err := s.stmtTokenLookup.run(hashed)
 	if err != nil {
 		return nil, err
@@ -81,16 +82,10 @@ func (u User) GenerateToken(description string, expires int64, scopes Scopes) (*
 	}
 
 	value := rand.Text()
-	key, err := u.h.genTokenKey(value)
+	hashed, err := u.h.hashSecret(value)
 	if err != nil {
 		return nil, err
 	}
-
-	hasher := hmac.New(sha256.New, key)
-	if _, err := hasher.Write([]byte(value)); err != nil {
-		return nil, fmt.Errorf("unable to hash token value: %w", err)
-	}
-	hashed := fmt.Sprintf("%x", hasher.Sum(nil))
 
 	t := Token{
 		CreatedAt:   time.Now().Unix(),
