@@ -150,10 +150,8 @@ few minutes after DNS propagates. Check its status with (substitute your
 gcloud compute ssl-certificates describe fioserver-ui --global
 ```
 
-Then log in through a browser and open a device or update page. That
-exercises the UI's own REST calls, which is the real test that
-`X-Forwarded-Proto` and the self-call are both working. If those pages
-error, check `journalctl -u fioserver` for attempts to reach `http://`.
+Then log in through a browser and open a device or update page to confirm the
+UI loads.
 
 By default that journal is only reachable through IAP on the instance
 itself. Set `enable_cloud_logging = true` to also ship it to Cloud Logging
