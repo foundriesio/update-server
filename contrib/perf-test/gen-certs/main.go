@@ -51,7 +51,7 @@ func main() {
 	}
 
 	// --- Factory CA ---
-	caKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	caKey, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		fatal("generate CA key:", err)
 	}
@@ -81,7 +81,7 @@ func main() {
 	writePEM(filepath.Join(certsDir, "root.crt"), "CERTIFICATE", caDER)
 
 	// --- Server TLS cert ---
-	srvKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	srvKey, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		fatal("generate server key:", err)
 	}

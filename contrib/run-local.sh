@@ -44,7 +44,7 @@ mkdir -p "$DATADIR/certs"
 
 if [ ! -f "$DATADIR/certs/tls.crt" ]; then
     echo "==> Generating self-signed TLS certificate (dev only)..."
-    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -nodes \
         -keyout "$DATADIR/certs/tls.key" \
         -out "$DATADIR/certs/tls.crt" \
         -days 3650 \
