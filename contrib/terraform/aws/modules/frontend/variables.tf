@@ -34,8 +34,8 @@ variable "certificate_arn" {
 
 variable "ssl_policy" {
   type        = string
-  description = "ALB SSL policy for the HTTPS listener."
-  default     = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  description = "ALB SSL policy for the HTTPS listener. The default is TLS 1.3 only with hybrid ML-KEM key exchange; ELBSecurityPolicy-TLS13-1-3-CNSA2-INTEROP1-FIPS-PQ-2026-07 limits it to ML-KEM-1024 and P-384."
+  default     = "ELBSecurityPolicy-TLS13-1-3-PQ-2025-09"
 }
 
 variable "idle_timeout" {
