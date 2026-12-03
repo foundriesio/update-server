@@ -20,7 +20,7 @@ func TestConfigFileEditorUsesSharedDialogContract(t *testing.T) {
 		Configs api.ConfigFileSet
 		Groups  []string
 		CanEdit bool
-		PubKey  string
+		PubKey  *devicePublicKey
 	}{
 		Configs: api.ConfigFileSet{Files: map[string]api.ConfigFile{}},
 		CanEdit: true,
@@ -151,7 +151,7 @@ func TestConfigFileActionMatchesEditPermission(t *testing.T) {
 				Configs api.ConfigFileSet
 				Groups  []string
 				CanEdit bool
-				PubKey  string
+				PubKey  *devicePublicKey
 			}{Configs: configs, CanEdit: tt.canEdit}
 
 			var rendered bytes.Buffer
@@ -189,7 +189,7 @@ func TestConfigFileEditorRendersInSharedContexts(t *testing.T) {
 				Configs api.ConfigFileSet
 				Groups  []string
 				CanEdit bool
-				PubKey  string
+				PubKey  *devicePublicKey
 			}{Configs: configs, CanEdit: true},
 		},
 		{
@@ -201,7 +201,7 @@ func TestConfigFileEditorRendersInSharedContexts(t *testing.T) {
 				Configs api.ConfigFileSet
 				History []historyRevision
 				CanEdit bool
-				PubKey  string
+				PubKey  *devicePublicKey
 			}{Group: "factory", Configs: configs, CanEdit: true},
 		},
 		{
@@ -213,8 +213,8 @@ func TestConfigFileEditorRendersInSharedContexts(t *testing.T) {
 				Configs api.ConfigFileSet
 				History []historyRevision
 				CanEdit bool
-				PubKey  string
-			}{Configs: configs, CanEdit: true, PubKey: "device-public-key"},
+				PubKey  *devicePublicKey
+			}{Configs: configs, CanEdit: true, PubKey: &devicePublicKey{Curve: "P-256", Raw: "device-public-key"}},
 		},
 	}
 

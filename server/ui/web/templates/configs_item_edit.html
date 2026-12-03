@@ -74,6 +74,12 @@
         </article>
       </dialog>
       <script type="module">
+        {{ $p384 := and .PubKey (eq .PubKey.Curve "P-384") }}
+        {{ if $p384 }}
+        {{/* Chromium's Web Crypto rejects the AES-192 key required by go-ecies for P-384. */}}
+        import {ctr} from '/js/aes-ctr.js';
+        {{ end }}
+
         export const config = {
           'apiUrl': location.pathname, // PATCH usually sits at the same URL as the page itself.
           'addButtonName': 'AddFile',
@@ -287,13 +293,16 @@
           return window.btoa(String.fromCharCode(...b));
         }
 
-        const pubkey = base64UrlToBytes('{{ .PubKey }}');
+        const pubkey = base64UrlToBytes({{ .PubKey.Raw }});
+        const namedCurve = {{ .PubKey.Curve }};
+        const suite = namedCurve === 'P-384' ? {bits: 384, hash: 'SHA-384'}
+                    : namedCurve === 'P-256' ? {bits: 256, hash: 'SHA-256'}
+                    : null;
+        if (!suite) {
+          throw new Error(`Unsupported device key curve: ${namedCurve}`);
+        }
+        const {bits, hash} = suite;
 
-        {{/* Functions below closely resemble corresponding functions in https://github.com/foundriesio/go-ecies/blob/main/ecies.go /*}}
-        {{/* Use browser-native window.crypto.subtle package, available in all modern PC and mobile browsers for a decade. */}}
-        {{/* This code only supports P256 AES128-SHA256-CTR ECIES encryption, to match what our CLI produces. September 2026. */}}
-
-        {{/* Helper function to concatenate several byte arrays into one. */}}
         function concatArrays(...arrays) {
           const res = new Uint8Array(arrays.reduce((sum, arr) => sum + arr.length, 0));
           let offset = 0;
@@ -304,51 +313,36 @@
           return res;
         }
 
-        {{/* NIST SP 800-56c Concatenation Key Derivation Function (see section 4.1) */}}
-        async function concatKDF(secret, kdLen) {
-          let cnt = 1;
-          let k = new Uint8Array(0);
-          while (k.length < kdLen) {
-            {{/* An incCounter replication in JavaScript operates on integer - more efficient that mutating byte arrays in-place */}}
-            const counter = new Uint8Array([
-              (cnt >> 24) & 255,
-              (cnt >> 16) & 255,
-              (cnt >> 8) & 255,
-              cnt & 255
-            ]);
-            const data = concatArrays(counter, secret);
-            const hash = await window.crypto.subtle.digest("SHA-256", data);
-            k = concatArrays(k, new Uint8Array(hash));
-            cnt++;
-          }
-          return k.slice(0, kdLen);
-        }
-
-        {{/* messageTag computes the MAC of a message (called the tag) as per SEC 1, 3.5. */}}
+        {{/* Keep the helper names and wire format aligned with https://github.com/foundriesio/go-ecies/blob/main/ecies.go */}}
         async function messageTag(km, msg) {
-          const mac = await window.crypto.subtle.importKey('raw', km, {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
-          const tag = await window.crypto.subtle.sign('HMAC', mac, msg);
-          return new Uint8Array(tag);
+          const mac = await window.crypto.subtle.importKey('raw', km, {name: 'HMAC', hash}, false, ['sign']);
+          return new Uint8Array(await window.crypto.subtle.sign('HMAC', mac, msg));
         }
 
-        {{/* symEncrypt carries out CTR encryption using the AES128-SHA256 block cipher. */}}
         async function symEncrypt(ke, msg) {
           const iv = window.crypto.getRandomValues(new Uint8Array(16));
-          const c = await window.crypto.subtle.importKey('raw', ke, {name: 'AES-CTR'}, false, ['encrypt']);
-          const ctr = await window.crypto.subtle.encrypt({name: 'AES-CTR', counter: iv, length: 64}, c, msg);
+          {{ if $p384 }}
+          return concatArrays(iv, ctr(ke, iv).encrypt(msg));
+          {{ else }}
+          const c = await window.crypto.subtle.importKey('raw', ke, 'AES-CTR', false, ['encrypt']);
+          const ctr = await window.crypto.subtle.encrypt({name: 'AES-CTR', counter: iv, length: 128}, c, msg);
           return concatArrays(iv, new Uint8Array(ctr));
+          {{ end }}
         }
 
-        {{/* Encrypt encrypts a message using ECIES as specified in SEC 1, 5.1. Unused shared information parameter are excluded. */}}
+        {{/* Match go-ecies Encrypt (SEC 1, 5.1) with empty shared information s1 and s2. */}}
         async function eciesEncrypt(pubkey, msg) {
-          {{/* Variable names match those of go-ecies Encrypt function; s1 and s2 are unused; params set to P256+AES128-SHA256-CTR. */}}
-          const p = await window.crypto.subtle.importKey("raw", pubkey, {name: "ECDH", namedCurve: "P-256"}, false, []);
-          const R = await window.crypto.subtle.generateKey({name: "ECDH", namedCurve: "P-256"}, true, ["deriveBits"]);
-          const z = await window.crypto.subtle.deriveBits({name: "ECDH", public: p}, R.privateKey, 256);
-          const K = await concatKDF(new Uint8Array(z), 32);
-          const Ke = K.slice(0, 16);
-          const Km = new Uint8Array(await window.crypto.subtle.digest("SHA-256", K.slice(16, 32)));
+          const ecdh = {name: 'ECDH', namedCurve};
+          const p = await window.crypto.subtle.importKey('raw', pubkey, ecdh, false, []);
+          const R = await window.crypto.subtle.generateKey(ecdh, true, ['deriveBits']);
+          const z = await window.crypto.subtle.deriveBits({name: 'ECDH', public: p}, R.privateKey, bits);
 
+          {{/* go-ecies concatKDF (NIST SP 800-56C, 4.1) needs only counter 1 here.
+               One digest supplies both key halves for either supported curve. */}}
+          const block = concatArrays(Uint8Array.of(0, 0, 0, 1), new Uint8Array(z));
+          const K = new Uint8Array(await window.crypto.subtle.digest(hash, block));
+          const Ke = K.subarray(0, K.length / 2);
+          const Km = await window.crypto.subtle.digest(hash, K.subarray(Ke.length));
           const em = await symEncrypt(Ke, new TextEncoder().encode(msg));
           const d = await messageTag(Km, em);
           const Rb = new Uint8Array(await window.crypto.subtle.exportKey("raw", R.publicKey));

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"io/fs"
 	"slices"
 	"strings"
 	"time"
@@ -16,7 +17,7 @@ import (
 	"github.com/foundriesio/update-server/clock"
 )
 
-//go:embed *.html *.css favicon.svg
+//go:embed *.html *.css favicon.svg vendor/aes-ctr.js
 var Assets embed.FS
 var Templates *template.Template
 
@@ -114,18 +115,21 @@ func BadgeClass(state string) string {
 
 func init() {
 	// The go:embed bakes in whatever bytes the checkout had; a clone without git-lfs leaves pointer stubs and an unstyled UI.
-	entries, err := Assets.ReadDir(".")
-	if err != nil {
-		panic(err)
-	}
-	for _, e := range entries {
-		data, err := Assets.ReadFile(e.Name())
+	err := fs.WalkDir(Assets, ".", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		data, err := Assets.ReadFile(path)
 		if err != nil {
-			panic(err)
+			return err
 		}
 		if bytes.HasPrefix(data, []byte("version https://git-lfs.github.com/spec")) {
-			panic(fmt.Sprintf("UI asset %s is a Git-LFS pointer stub; run 'git lfs pull' and rebuild", e.Name()))
+			return fmt.Errorf("UI asset %s is a Git-LFS pointer stub; run 'git lfs pull' and rebuild", path)
 		}
+		return nil
+	})
+	if err != nil {
+		panic(err)
 	}
 
 	funcMap := template.FuncMap{
