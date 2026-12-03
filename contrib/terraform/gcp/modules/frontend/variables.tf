@@ -20,8 +20,8 @@ variable "ssl_profile" {
 
 variable "ssl_min_tls_version" {
   type        = string
-  description = "Minimum TLS version for the UI's HTTPS proxy."
-  default     = "TLS_1_2"
+  description = "Minimum TLS version for the UI's HTTPS proxy. TLS_1_3 requires the RESTRICTED profile."
+  default     = "TLS_1_3"
 }
 
 variable "region" {
