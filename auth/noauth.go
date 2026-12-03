@@ -7,7 +7,6 @@ package auth
 
 import (
 	"log/slog"
-	"net/http"
 	"time"
 
 	"github.com/foundriesio/update-server/storage"
@@ -60,9 +59,9 @@ func (p noauthProvider) GetSession(c echo.Context) (*Session, error) {
 		return nil, nil
 	}
 	return &Session{
-		BaseUrl: c.Scheme() + "://" + c.Request().Host,
+		BaseUrl: selfBaseUrl,
 		User:    user,
-		Client:  http.DefaultClient,
+		Client:  newSessionClient(c, nil),
 	}, nil
 }
 
