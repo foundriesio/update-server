@@ -22,6 +22,7 @@ var (
 
 const (
 	ctxKeyLogger ctxKey = iota
+	ctxKeyConnLogger
 )
 
 func CtxGetLog(ctx context.Context) *slog.Logger {
@@ -30,4 +31,15 @@ func CtxGetLog(ctx context.Context) *slog.Logger {
 
 func CtxWithLog(ctx Context, log *slog.Logger) Context {
 	return WithValue(ctx, ctxKeyLogger, log)
+}
+
+// CtxWithConnLog keeps the logger of a client connection as it was before any request attributes were added.
+func CtxWithConnLog(ctx Context, log *slog.Logger) Context {
+	return WithValue(ctx, ctxKeyConnLogger, log)
+}
+
+// CtxGetConnLog returns the logger of the client connection, or nil if ctx does not come from one.
+func CtxGetConnLog(ctx Context) *slog.Logger {
+	log, _ := ctx.Value(ctxKeyConnLogger).(*slog.Logger)
+	return log
 }
