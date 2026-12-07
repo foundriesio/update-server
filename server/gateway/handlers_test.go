@@ -359,7 +359,8 @@ func TestConfig(t *testing.T) {
 	}
 	checkTimestamp := func(isModified bool) {
 		if isModified {
-			require.Equal(t, now, lastModifiedAt)
+			// Fetched within the second of the change, so dated a second earlier
+			require.Equal(t, now.Add(-time.Second), lastModifiedAt)
 			cfg1 := getConfigSince(200, checkpoint)
 			require.Equal(t, cfg, cfg1)
 			cfg1 = getConfigSince(304, now)
@@ -487,6 +488,47 @@ func TestConfig(t *testing.T) {
 	checkConfig("baz", "baz device")
 	checkConfig("ooh", "ooh device")
 	checkTimestamp(true)
+}
+
+func TestConfigChangedTwiceInOneSecond(t *testing.T) {
+	tc := NewTestClient(t)
+
+	now := time.Now().Truncate(time.Second).UTC()
+	clock.Now = func() time.Time {
+		return now
+	}
+	defer func() { clock.Now = time.Now }()
+
+	getConfigSince := func(status int, ifModifiedSince time.Time) (map[string]ConfigFile, time.Time) {
+		req := httptest.NewRequest(http.MethodGet, "/config", nil)
+		req.Header.Add("If-Modified-Since", ifModifiedSince.Format(time.RFC1123))
+		rec := tc.Do(req)
+		require.Equal(t, status, rec.Code)
+		if status != 200 {
+			return nil, ifModifiedSince
+		}
+		var cfg map[string]ConfigFile
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &cfg))
+		date, err := time.Parse(time.RFC1123, rec.Header().Get("Date"))
+		require.NoError(t, err)
+		return cfg, date.UTC()
+	}
+
+	require.NoError(t, tc.fs.Configs.WriteDeviceConfig(tc.uuid, `{"foo":{"Value":"first"}}`, "", ""))
+	cfg, since := getConfigSince(200, now.Add(-time.Hour))
+	require.Equal(t, "first", cfg["foo"].Value)
+
+	// Changed again within the same second: the device must still get it
+	require.NoError(t, tc.fs.Configs.WriteDeviceConfig(tc.uuid, `{"foo":{"Value":"second"}}`, "", ""))
+	cfg, since = getConfigSince(200, since)
+	require.Equal(t, "second", cfg["foo"].Value)
+
+	// Once that second is over, the device fetches the config once more and then gets 304s
+	now = now.Add(time.Second)
+	cfg, since = getConfigSince(200, since)
+	require.Equal(t, "second", cfg["foo"].Value)
+	require.Equal(t, now.Add(-time.Second), since)
+	_, _ = getConfigSince(304, since)
 }
 
 func TestConfigPatch(t *testing.T) {
