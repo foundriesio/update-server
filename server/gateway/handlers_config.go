@@ -15,6 +15,7 @@ import (
 	"github.com/labstack/echo/v4"
 	toml "github.com/pelletier/go-toml"
 
+	"github.com/foundriesio/update-server/clock"
 	storage "github.com/foundriesio/update-server/storage/gateway"
 )
 
@@ -163,7 +164,13 @@ func (h handlers) configGet(c echo.Context) error {
 			applied.Files[storage.ConfigSotaOverride] = sotaCfg
 		}
 	}
-	c.Response().Header().Set("Date", cts.Format(time.RFC1123))
+	// A config can change again within the second of its timestamp. Date such a config a second
+	// earlier, so the device's next request fetches it once more and gets any later change.
+	date := cts
+	if !cts.Before(clock.Now().UTC().Truncate(time.Second)) {
+		date = cts.Add(-time.Second)
+	}
+	c.Response().Header().Set("Date", date.Format(time.RFC1123))
 	applied.AppliedAt = time.Now().Unix()
 	if err := d.SaveAppliedConfigs(applied); err != nil {
 		log.Warn("Failed to save applied config", "device", d.Uuid, "error", err)
