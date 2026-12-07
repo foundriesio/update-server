@@ -48,3 +48,14 @@ func TestDeviceTestArtifactTraversal(t *testing.T) {
 		})
 	}
 }
+
+func TestDeviceTestNotFound(t *testing.T) {
+	tc := NewTestClient(t)
+	_, err := tc.gw.DeviceCreate("foo", "cert1")
+	require.NoError(t, err)
+	tc.u.AllowedScopes = users.ScopeDevicesR
+
+	// A test that a device has not reported yet, such as a remote action that has not run
+	rec := tc.Do(httptest.NewRequest(http.MethodGet, "/v1/devices/foo/tests/diag_123456789abcdef", nil))
+	require.Equal(t, http.StatusNotFound, rec.Code)
+}

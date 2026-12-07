@@ -43,10 +43,9 @@ func (d *Device) GetTest(testId string) (*TargetTest, error) {
 	var test storage.TargetTest
 	bytes, err := d.storage.fs.Devices.ReadFile(d.Uuid, name)
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil, nil
-		}
 		return nil, fmt.Errorf("error reading test %s: %w", testId, err)
+	} else if len(bytes) == 0 { // ReadFile returns no content for a file that does not exist
+		return nil, nil
 	}
 	if err := json.Unmarshal([]byte(bytes), &test); err != nil {
 		return nil, fmt.Errorf("error unmarshalling test %s: %w", testId, err)
