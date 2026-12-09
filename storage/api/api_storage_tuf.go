@@ -26,7 +26,7 @@ type TargetOptions struct {
 	AppVersion int               // Becomes custom.version
 	HardwareId string            // Becomes custom.hardwareIds[0]
 	Name       string            // Becomes custom.name (otherwise the ostree ref name)
-	OstreeHash string            // Becomes hashes.sha256 (otherwise the ostree ref content)
+	OstreeHash string            // Becomes hashes.sha256 (otherwise the ostree ref content, else zeros)
 	Tag        string            // Becomes custom.tags[0]
 	Apps       map[string]string // Becomes docker_compose_apps (app name -> sha256)
 	BaseUrl    string            // base URL used to build proxied app/target URIs
