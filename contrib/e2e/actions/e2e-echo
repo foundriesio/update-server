@@ -1,0 +1,4 @@
+#!/bin/sh
+# A remote action for the e2e tests: the actions fioup ships (reboot, apt-update) cannot run in
+# the test container. test_remote_actions.py looks for this output in the reported test result.
+echo "fioup e2e remote action ran"
