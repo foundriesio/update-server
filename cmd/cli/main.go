@@ -24,7 +24,7 @@ var rootCmd = &cobra.Command{
 	Long: `fiocli is a command-line interface for managing devices, updates,
 and other resources on a Foundries Update server.
 
-Configuration is stored in $HOME/.config/satcli.yaml`,
+Configuration is stored in $HOME/.config/fiocli.yaml`,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		// Skip config logic for login and version commands
 		if cmd.Name() == "login" || cmd.Name() == "version" {
@@ -70,7 +70,7 @@ func init() {
 	rootCmd.AddCommand(pki.PkiCmd)
 	rootCmd.AddCommand(&cobra.Command{
 		Use:   "version",
-		Short: "Print the version of satcli",
+		Short: "Print the version of fiocli",
 		Run: func(cmd *cobra.Command, args []string) {
 			fmt.Println(version.Version)
 		},
