@@ -43,6 +43,10 @@ see [How to build an Update](./docs/build-an-update.md) for producing that
 content in the first place. Then follow the
 [updates](./docs/updates.md) guide for setting this up.
 
+## Remote actions
+The [remote actions guide](./docs/remote-actions.md) covers running a command
+that a device offers, such as `reboot`, and reading its output.
+
 ## The Update Framework (TUF)
 The update server uses TUF to secure the delivery of update manifests. See
 [How TUF Works](./docs/tuf.md) for details.

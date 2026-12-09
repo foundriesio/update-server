@@ -270,7 +270,10 @@ func (s Storage) generateUpdateTuf(updateDir, tag string, overrides TargetOption
 		opts.Apps = overrides.Apps
 	}
 	if opts.OstreeHash == "" {
-		return errors.New("unable to determine ostree hash from upload")
+		// Devices without OSTree, such as fioup ones, ignore the hash; OSTree devices fail to fetch this one
+		slog.Warn("Update has no ostree hash, only devices without OSTree can install it", "tag", tag,
+			"update", updateDir)
+		opts.OstreeHash = strings.Repeat("0", 64)
 	}
 	if len(opts.Name) == 0 {
 		opts.Name = "default"

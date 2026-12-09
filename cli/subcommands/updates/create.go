@@ -38,7 +38,7 @@ func init() {
 	flags.Int("version", 0, "Override the target version (AppVersion)")
 	flags.String("name", "", "Override the target name")
 	flags.String("hardware-id", "", "Override the hardware id")
-	flags.String("ostree-hash", "", "Override the ostree hash")
+	flags.String("ostree-hash", "", "Override the ostree hash. Without one or an `ostree_repo`, only devices without OSTree can install the update")
 	flags.StringSlice("apps", nil, "Override docker compose apps as name=sha256 (repeatable or comma separated)")
 	UpdatesCmd.AddCommand(createCmd)
 }
@@ -101,9 +101,12 @@ func createUpdate(updates api.UpdatesApi, tag, updateName, path string, opts api
 		return fmt.Errorf("a '%s' is neither a directory nor a symlink to a directory", path)
 	}
 
-	if opts.HardwareId == "" || opts.OstreeHash == "" {
-		if _, err := os.Stat(filepath.Join(path, "ostree_repo")); err != nil {
-			return errors.New("hardware-id and ostree-hash must be specified when uploading an update without an `ostree_repo` directory")
+	if _, err := os.Stat(filepath.Join(path, "ostree_repo")); err != nil {
+		if opts.HardwareId == "" {
+			return errors.New("hardware-id must be specified when uploading an update without an `ostree_repo` directory")
+		}
+		if opts.OstreeHash == "" {
+			fmt.Fprintln(os.Stderr, "WARNING: no OSTree hash given: only devices without OSTree, such as fioup ones, can install this update")
 		}
 	}
 
