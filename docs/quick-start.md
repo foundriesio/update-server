@@ -52,13 +52,24 @@ enroll with fio-device-register, run this on the device:
     --tag <tag>
 ```
 
-The command prints a user code. Approve it in the web UI, or from a
-computer where `fiocli` is logged in to this server with a token that holds
-the `devices:create` scope:
+To enroll with fioup, point its `DEVICE_API` and `OAUTH_BASE` environment
+variables at this server:
 
 ```
+  sudo DEVICE_API=http://<HOSTNAME>:8080/v1/devices \
+    OAUTH_BASE=http://<HOSTNAME>:8080/oauth2 \
+    fioup register --factory <factory> --name <device-name> --tag <tag>
+```
+
+Either command prints a user code. Approve it in the web UI, or with
+`fiocli devices approve`. Approving needs the `devices:create` scope, which
+`fiocli login` does not request by default:
+
+```
+  fiocli login --scopes devices:read-update,updates:read-update,devices:create \
+    <context-name> http://<HOSTNAME>:8080
   fiocli devices approve <user-code>
 ```
 
-To enroll a device without fio-device-register, see
+To enroll a device without either tool, see
 [Device Registration](./advanced.md#device-registration).

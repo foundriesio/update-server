@@ -59,10 +59,11 @@ Because probing is a best effort, you can override any of these attributes
 with flags, which is also useful when uploading content that has no
 `ostree_repo` (for example, an apps-only update):
 
-For an apps-only update, `--ostree-hash` is required and must match the
-currently installed OSTree commit on the device receiving the update. If
-devices have different installed commits, create a separate update for each
-commit. Without this override, the server will reject an update.
+For an apps-only update to OSTree-based devices, `--ostree-hash` must match
+the devices' installed OSTree commit. If devices have different installed
+commits, create a separate update for each commit. Without this override, the
+update gets a placeholder hash that only devices without OSTree can install,
+and `fiocli` warns about it.
 
 ```
   fiocli updates upload main 148 ./148 \
@@ -83,6 +84,23 @@ commit. Without this override, the server will reject an update.
 > [!NOTE]
 > When the upload does not contain an `ostree_repo` directory,
 > `--hardware-id` is required because it cannot be probed.
+
+### Apps-Only Updates for fioup Devices
+
+A device running [fioup](https://github.com/foundriesio/fioup) without OSTree
+installs only an update's apps and ignores its OSTree hash, so leave
+`--ostree-hash` out.
+
+fioup only takes updates whose hardware ID matches the device's. Registering
+with `fioup register` sets that ID from the CPU architecture, `amd64-linux` or
+`arm64-linux`, as `primary_ecu_hardware_id` in `/var/sota/sota.toml`. Give
+each update a higher `--version` than the last:
+
+```
+  fiocli updates upload main 2 ./2 \
+    --hardware-id amd64-linux \
+    --version 2
+```
 
 ### Uploading via API
 
