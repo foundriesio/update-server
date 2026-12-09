@@ -17,6 +17,9 @@ Each test session wires together three moving parts:
   `Dockerfile.fioup`) with the [`fioup`](https://github.com/foundriesio/fioup)
   client pre-installed. It plays the role of a real device: it checks in,
   applies configs, runs remote actions, and installs compose-app updates.
+  The image builds the fioup release that `FIOUP_REF` in `Dockerfile.fioup`
+  names; to test another one, pass it to make, as in
+  `make clean run FIOUP_REF=main`.
 - **fiocli / Playwright** — the `fiocli` CLI (built from this repo) and a
   headless Chromium browser drive the server the way an operator would.
 
