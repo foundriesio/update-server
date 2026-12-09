@@ -27,9 +27,6 @@ func TestCreateUpdateGeneratesTufFromApps(t *testing.T) {
 	tarFiles := map[string]string{"apps/apps/shellhttpd/sha256appcontenthash": "{}"}
 	tar := storageTesting.CreateTarBuffer(t, tarFiles)
 	opts := TargetOptions{Name: "my-app-target", HardwareId: "generic-x86-64", BaseUrl: "https://sat.example.com"}
-	require.ErrorContains(t, s.CreateUpdate("main", "v1.0", "tester", opts, tar), "unable to determine ostree hash")
-
-	tar = storageTesting.CreateTarBuffer(t, tarFiles)
 	opts.OstreeHash = "deadbeef"
 	require.NoError(t, s.CreateUpdate("main", "v1.0", "tester", opts, tar))
 
@@ -55,6 +52,23 @@ func TestCreateUpdateGeneratesTufFromApps(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, updates, 1)
 	assert.Equal(t, "v1.0", updates[0].Name)
+}
+
+func TestCreateUpdateWithoutOstreeHash(t *testing.T) {
+	s := newTufStorage(t)
+
+	// An apps-only update for devices without OSTree: the target gets a placeholder hash
+	tar := storageTesting.CreateTarBuffer(t, map[string]string{"apps/apps/shellhttpd/sha256appcontenthash": "{}"})
+	opts := TargetOptions{HardwareId: "amd64-linux", BaseUrl: "https://sat.example.com"}
+	require.NoError(t, s.CreateUpdate("main", "v1.0", "tester", opts, tar))
+
+	var targets tuf.AtsTufTargets
+	require.NoError(t, s.fs.Tuf.ReadTufMeta("v1.0", storage.TufTargetsFile, &targets))
+	target, ok := targets.Signed.Targets["default-1"]
+	require.True(t, ok, "targets: %v", targets.Signed.Targets)
+	// sha256 of empty input, as for other targets without content
+	assert.Equal(t, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+		hex.EncodeToString(target.Hashes["sha256"]))
 }
 
 func TestCreateUpdateUsesUploadedTuf(t *testing.T) {

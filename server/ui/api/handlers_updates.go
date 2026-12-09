@@ -32,7 +32,7 @@ type (
 // @Param   version query int false "Override the target version (AppVersion)"
 // @Param   hardware-id query string false "Override the hardware id"
 // @Param   name query string false "Override the target name"
-// @Param   ostree-hash query string false "Override the ostree hash"
+// @Param   ostree-hash query string false "Override the ostree hash; without one or an ostree_repo, only devices without OSTree can install the update"
 // @Param   apps query string false "Override docker compose apps as name=sha256[,name=sha256]"
 // @Router  /updates/{tag}/{update} [post]
 func (h handlers) updateCreate(c echo.Context) error {
