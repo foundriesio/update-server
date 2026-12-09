@@ -25,7 +25,7 @@ var LoginCmd = &cobra.Command{
 	Long: `Login to a Foundries Update Server by configuring a context with authentication.
 
 This command will guide you through the authentication process and save
-the configuration to ~/.config/satcli.yaml.`,
+the configuration to ~/.config/fiocli.yaml.`,
 	Args: cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
 		contextName := args[0]

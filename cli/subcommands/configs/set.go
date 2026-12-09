@@ -39,7 +39,7 @@ var setCmd = &cobra.Command{
 	A user can change this behavior to an overwrite by --replace option.`,
 	Example: `
 	# Basic use
-	satcli configs set npmtok="root" readme.md==./readme.md
+	fiocli configs set npmtok="root" readme.md==./readme.md
 
 	There are several ways to pass a file's content into this command:
 	- with the filename="filecontent" format, content is passed directly.
@@ -60,9 +60,9 @@ var setCmd = &cobra.Command{
 	]
 	}
 	> EOF
-	satcli configs set --raw ./tmp.json
+	fiocli configs set --raw ./tmp.json
 
-	# satcli will read in tmp.json and upload it to the OTA server.
+	# fiocli will read in tmp.json and upload it to the OTA server.
 	# Instead of using ./tmp.json, the command can take a "-" and will read the content from STDIN instead of a file.`,
 
 	Args: cobra.MinimumNArgs(1),

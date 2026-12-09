@@ -25,24 +25,24 @@ var updatesCmd = &cobra.Command{
 	If a specified group does not exist - a command creates it.`,
 	Example: `
 	# Make devices start taking updates from Targets tagged with "devel":
-	satcli configs updates --group beta --tag devel
+	fiocli configs updates --group beta --tag devel
 
 	# Set the Compose apps that devices will run:
-	satcli configs updates --group beta --apps shellhttpd
+	fiocli configs updates --group beta --apps shellhttpd
 
 	# Set the Compose apps and the tag for devices:
-	satcli configs updates --group beta --apps shellhttpd --tag master
+	fiocli configs updates --group beta --apps shellhttpd --tag master
 
 	# There are two special characters: "," and "-".
 	# Providing a "," sets the Compose apps to "none" for devices.
 	# This will make the device run no apps:
-	satcli configs updates --apps ,
+	fiocli configs updates --apps ,
 
 	# Providing a "-" sets the Compose apps to "preset-apps" (all apps on most devices).
-	satcli configs updates --apps -
+	fiocli configs updates --apps -
 
 	# Set the device tag to a "preset-tag",
-	satcli configs updates --tag -
+	fiocli configs updates --tag -
 
 	# The system looks in the following locations to get the complete config:
 	# - /usr/lib/sota/conf.d/
