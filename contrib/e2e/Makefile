@@ -24,7 +24,7 @@ aklite-build: aklite-e2e $(CACHE)/fioserver $(CACHE)/fiocli $(CACHE)/composectl 
 fioup-e2e: $(CACHE)/fioup-e2e.stamp
 $(CACHE)/fioup-e2e.stamp: Dockerfile.fioup $(wildcard actions/*)
 	mkdir -p $(CACHE)
-	docker build -t fioup-e2e -f Dockerfile.fioup .
+	docker build -t fioup-e2e -f Dockerfile.fioup $(if $(FIOUP_REF),--build-arg FIOUP_REF=$(FIOUP_REF)) .
 	touch $@
 
 # Build the aktualizr-lite binary via the aklite repo's own containerized flow,

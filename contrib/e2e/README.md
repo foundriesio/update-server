@@ -17,6 +17,9 @@ Each test session wires together three moving parts:
   `Dockerfile.fioup`) with the [`fioup`](https://github.com/foundriesio/fioup)
   client pre-installed. It plays the role of a real device: it checks in,
   applies configs, runs remote actions, and installs compose-app updates.
+  The image builds the fioup release that `FIOUP_REF` in `Dockerfile.fioup`
+  names; to test another one, pass it to make, as in
+  `make clean run FIOUP_REF=main`.
 - **fiocli / Playwright** — the `fiocli` CLI (built from this repo) and a
   headless Chromium browser drive the server the way an operator would.
 
@@ -93,7 +96,7 @@ make aklite-build
 
 | Module | What it covers |
 | --- | --- |
-| `test_connection.py` | Sanity: a device checks in and appears in the server; `fio-device-register`-style registration. |
+| `test_connection.py` | Sanity: a device checks in and appears in the server; `fio-device-register`-style registration, with an API token and with the OAuth device flow approved by `fiocli devices approve`. |
 | `test_fiocli.py` | `fiocli devices list/show`; pushing a config and confirming `fioup` applies it on the device. |
 | `test_remote_actions.py` | `fioup run-and-report`; verifying the result via CLI and the web UI, plus artifact download. The remote actions fioup reports, and running one triggered with `fiocli devices triggers run`. |
 | `test_updates.py` | Uploading an OTA update artifact and finding it in `updates list`. |
