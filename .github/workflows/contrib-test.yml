@@ -36,8 +36,11 @@ jobs:
           go-version: '1.27.3'
       - name: Clone the code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # e2e runs fioserver, which panics on LFS pointer stubs
+          lfs: true
 
-      - name: Check that e2e test can build a test image
+      - name: Run the e2e tests
         run: |
            cd contrib/e2e
-           make build
+           make run

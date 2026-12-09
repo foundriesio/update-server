@@ -259,14 +259,20 @@ def docker(fioup_device) -> ContainerDocker:
     return _await_dockerd(fioup_device)
 
 
-def _install_device_creds(client: "DockerClient", update_server: Path):
+# fioup installs apps into dockerd's containerd image store by hardlinking blobs from its app store, so
+# both must be on one filesystem; docker:dind mounts /var/lib/docker as its own volume
+FIOUP_SOTA_TOML = SOTA_TOML.replace('reset_apps_root = "/var/sota/reset-apps"',
+                                    'reset_apps_root = "/var/lib/docker/reset-apps"')
+
+
+def _install_device_creds(client: "DockerClient", update_server: Path, sota_toml: str = SOTA_TOML):
     """Copy the generated device certs + sota.toml into a client container."""
     client.run("mkdir -p /var/sota")
     device_dir = update_server / "device"
     client.put(device_dir / "root.crt", "/var/sota/root.crt")
     client.put(device_dir / "client.pem", "/var/sota/client.pem")
     client.put(device_dir / "pkey.pem", "/var/sota/pkey.pem")
-    client.put_text(SOTA_TOML, "/var/sota/sota.toml")
+    client.put_text(sota_toml, "/var/sota/sota.toml")
 
 
 def _await_registered_device(stdout: str, stderr: str) -> dict:
@@ -290,7 +296,7 @@ def _await_registered_device(stdout: str, stderr: str) -> dict:
 def registered_device(update_server, fioup_device) -> dict:
     """Run fioup check-in and wait for the device to appear in update-server."""
     print("[setup] Copying device credentials ...", flush=True)
-    _install_device_creds(fioup_device, update_server)
+    _install_device_creds(fioup_device, update_server, FIOUP_SOTA_TOML)
 
     print("\n[setup] Running fioup check-in ...", flush=True)
     stdout, stderr = fioup_device.run("fioup check", check=False)

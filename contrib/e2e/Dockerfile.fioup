@@ -1,7 +1,9 @@
 FROM golang:1.27.3-alpine AS builder
 
+# The fioup release under test; a moving branch lets fioup changes break this repo's CI
+ARG FIOUP_REF=v1.5.1
 RUN apk add --no-cache git make
-RUN git clone https://github.com/foundriesio/fioup
+RUN git clone --depth 1 --branch ${FIOUP_REF} https://github.com/foundriesio/fioup
 RUN cd fioup && make build
 
 FROM docker:dind
