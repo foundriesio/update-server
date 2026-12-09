@@ -6,3 +6,9 @@ RUN cd fioup && make build
 
 FROM docker:dind
 COPY --from=builder /go/fioup/bin/fioup /usr/local/bin/fioup
+# Lay out fioconfig's handlers and remote actions as the fioup Debian package does, so fioup
+# reports its actions to the server and can run the ones triggered from it
+COPY --from=builder /go/fioup/debian/fioconfig-handlers/ /usr/share/fioconfig/handlers/
+COPY --from=builder /go/fioup/debian/fioconfig-actions/ /usr/share/fioconfig/actions/
+COPY actions/ /usr/share/fioconfig/actions/
+RUN chmod +x /usr/share/fioconfig/handlers/* /usr/share/fioconfig/actions/*

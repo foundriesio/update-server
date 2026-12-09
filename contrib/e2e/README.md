@@ -95,7 +95,7 @@ make aklite-build
 | --- | --- |
 | `test_connection.py` | Sanity: a device checks in and appears in the server; `fio-device-register`-style registration. |
 | `test_fiocli.py` | `fiocli devices list/show`; pushing a config and confirming `fioup` applies it on the device. |
-| `test_remote_actions.py` | `fioup run-and-report`; verifying the result via CLI and the web UI, plus artifact download. |
+| `test_remote_actions.py` | `fioup run-and-report`; verifying the result via CLI and the web UI, plus artifact download. The remote actions fioup reports, and running one triggered with `fiocli devices triggers run`. |
 | `test_updates.py` | Uploading an OTA update artifact and finding it in `updates list`. |
 | `test_pki.py` | `fiocli pki show` and the `/pki` web page report the same root CA, device CA, and TLS certs. |
 | `test_webui.py` | Web UI smoke tests and device-table rendering. |

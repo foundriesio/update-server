@@ -22,7 +22,7 @@ build: fioup-e2e $(CACHE)/fioserver $(CACHE)/fiocli $(CACHE)/composectl venv
 aklite-build: aklite-e2e $(CACHE)/fioserver $(CACHE)/fiocli $(CACHE)/composectl venv
 
 fioup-e2e: $(CACHE)/fioup-e2e.stamp
-$(CACHE)/fioup-e2e.stamp: Dockerfile.fioup
+$(CACHE)/fioup-e2e.stamp: Dockerfile.fioup $(wildcard actions/*)
 	mkdir -p $(CACHE)
 	docker build -t fioup-e2e -f Dockerfile.fioup .
 	touch $@
