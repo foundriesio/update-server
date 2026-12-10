@@ -77,6 +77,9 @@ Pass the ranges the proxy connects from to `serve`:
 fioserver --datadir /data serve --trusted-proxies 35.191.0.0/16 130.211.0.0/22
 ```
 
+`FIOSERVER_TRUSTED_PROXIES` takes the same ranges as a comma-separated list.
+The flag takes precedence.
+
 > [!WARNING]
 > List only ranges that belong to your proxy, and only when the proxy sets
 > `X-Forwarded-Proto` itself instead of passing on the client's value. A
