@@ -151,7 +151,11 @@ gcloud compute ssl-certificates describe fioserver-ui --global
 ```
 
 Then log in through a browser and open a device or update page to confirm the
-UI loads.
+UI loads. The API URLs on the Settings page should start with `https://`.
+`http://` means the server does not trust the load balancer's
+`X-Forwarded-Proto`: the example passes the load balancer ranges to the server
+as `trusted_proxies`, which lands in `FIOSERVER_TRUSTED_PROXIES` in
+`/etc/fioserver/env`.
 
 By default that journal is only reachable through IAP on the instance
 itself. Set `enable_cloud_logging = true` to also ship it to Cloud Logging

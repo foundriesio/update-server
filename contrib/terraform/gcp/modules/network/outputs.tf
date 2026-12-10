@@ -15,3 +15,8 @@ output "server_tag" {
   description = "Network tag applied to the update server instance and matched by the firewall rules above."
   value       = local.server_tag
 }
+
+output "lb_source_ranges" {
+  description = "Address ranges the load balancers connect to the instance from."
+  value       = local.lb_source_ranges
+}
