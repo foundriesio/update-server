@@ -23,7 +23,7 @@ type ServeCmd struct {
 
 	UiAddr         string   `default:":8080"`
 	GatewayAddr    string   `default:":8443"`
-	TrustedProxies []string `arg:"--trusted-proxies" help:"CIDR ranges of reverse proxies on public addresses whose X-Forwarded-Proto the UI trusts"`
+	TrustedProxies []string `arg:"--trusted-proxies,env:FIOSERVER_TRUSTED_PROXIES" help:"CIDR ranges of reverse proxies on public addresses whose X-Forwarded-Proto the UI trusts"`
 }
 
 func parseTrustedProxies(cidrs []string) ([]*net.IPNet, error) {

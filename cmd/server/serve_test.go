@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/alexflint/go-arg"
 	"github.com/stretchr/testify/require"
 
 	"github.com/foundriesio/update-server/context"
@@ -104,4 +105,25 @@ func TestParseTrustedProxies(t *testing.T) {
 		_, err = parseTrustedProxies([]string{"35.191.0.0/16", bad})
 		require.ErrorContains(t, err, "--trusted-proxies", bad)
 	}
+}
+
+func TestTrustedProxiesFromEnvironment(t *testing.T) {
+	parse := func(args ...string) []string {
+		t.Helper()
+		var parsed CommonArgs
+		p, err := arg.NewParser(arg.Config{}, &parsed)
+		require.NoError(t, err)
+		require.NoError(t, p.Parse(append([]string{"--datadir", "/data", "serve"}, args...)))
+		return parsed.Serve.TrustedProxies
+	}
+
+	require.Empty(t, parse())
+
+	t.Setenv("FIOSERVER_TRUSTED_PROXIES", "35.191.0.0/16,130.211.0.0/22")
+	require.Equal(t, []string{"35.191.0.0/16", "130.211.0.0/22"}, parse())
+	// The flag wins over the environment.
+	require.Equal(t, []string{"10.1.0.0/16"}, parse("--trusted-proxies", "10.1.0.0/16"))
+
+	t.Setenv("FIOSERVER_TRUSTED_PROXIES", "")
+	require.Empty(t, parse())
 }
