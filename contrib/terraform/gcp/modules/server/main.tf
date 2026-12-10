@@ -51,6 +51,7 @@ locals {
           FIOSERVER_HOSTNAME=${var.hostname}
           FIOSERVER_SECRET_PREFIX=${local.secret_prefix}
           FIOSERVER_UI_ADDR=${local.ui_addr}
+          FIOSERVER_TRUSTED_PROXIES=${join(",", var.trusted_proxies)}
           FIOSERVER_GATEWAY_ADDR=${var.enable_ipv6 ? "[::]" : "0.0.0.0"}:${var.gateway_port}
 %{if var.enable_cloud_logging~}
       - path: /etc/google-cloud-ops-agent/config.yaml
