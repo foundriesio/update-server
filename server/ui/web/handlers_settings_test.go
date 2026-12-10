@@ -6,6 +6,7 @@ package web
 import (
 	"bytes"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/foundriesio/update-server/auth"
 	"github.com/foundriesio/update-server/context"
+	"github.com/foundriesio/update-server/server"
 	webtemplates "github.com/foundriesio/update-server/server/ui/web/templates"
 	"github.com/foundriesio/update-server/storage"
 	"github.com/foundriesio/update-server/storage/users"
@@ -412,4 +414,55 @@ func TestSettingsTokenUpdate(t *testing.T) {
 			assert.Equal(t, http.StatusBadRequest, update(t, tc.id, tc.body))
 		})
 	}
+}
+
+type namedProvider struct{ auth.Provider }
+
+func (namedProvider) Name() string { return "noauth" }
+
+func TestSettingsDisplaysAPIURLsWithProxyScheme(t *testing.T) {
+	tmpdir := t.TempDir()
+	db, err := storage.NewDb(filepath.Join(tmpdir, "sql.db"))
+	require.NoError(t, err)
+	fs, err := storage.NewFs(tmpdir)
+	require.NoError(t, err)
+	require.NoError(t, fs.Auth.InitHmacSecret())
+	userStorage, err := users.NewStorage(db, fs, &storage.AuthConfig{})
+	require.NoError(t, err)
+	require.NoError(t, userStorage.Create(&users.User{Username: "operator", Password: "hash", AllowedScopes: users.ScopeDevicesR}))
+	user, err := userStorage.Get("operator")
+	require.NoError(t, err)
+
+	h := handlers{
+		provider:  namedProvider{},
+		templates: webtemplates.Templates,
+		pages:     NewPageBuilder(Branding{}),
+	}
+	// httptest requests come from 192.0.2.1, a public address.
+	_, proxies, err := net.ParseCIDR("192.0.2.0/24")
+	require.NoError(t, err)
+
+	page := func(trusted []*net.IPNet) string {
+		t.Helper()
+		e := echo.New()
+		e.Renderer = h
+		server.TrustProxies(e, trusted)
+		req := httptest.NewRequest(http.MethodGet, "/settings", nil)
+		req.Host = "update.example.com"
+		req.Header.Set("X-Forwarded-Proto", "https")
+		ctx := context.CtxWithLog(req.Context(), slog.New(slog.DiscardHandler))
+		req = req.WithContext(CtxWithSession(ctx, &auth.Session{User: user}))
+		rec := httptest.NewRecorder()
+		require.NoError(t, h.settings(e.NewContext(req, rec)))
+		require.Equal(t, http.StatusOK, rec.Code)
+		return rec.Body.String()
+	}
+
+	body := page(nil)
+	assert.Contains(t, body, "<code>http://update.example.com/v1/devices</code>")
+	assert.Contains(t, body, "<code>http://update.example.com/oauth2</code>")
+
+	body = page([]*net.IPNet{proxies})
+	assert.Contains(t, body, "<code>https://update.example.com/v1/devices</code>")
+	assert.Contains(t, body, "<code>https://update.example.com/oauth2</code>")
 }

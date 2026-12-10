@@ -6,6 +6,7 @@ package server
 import (
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"sync/atomic"
 
@@ -23,6 +24,16 @@ func NewEchoServer() *echo.Echo {
 	server.Use(contextLogger())
 	server.Use(middlewareLogger())
 	return server
+}
+
+// TrustProxies makes the scheme of a request honour X-Forwarded-Proto from
+// proxies that connect from ranges, besides loopback and private peers.
+func TrustProxies(e *echo.Echo, ranges []*net.IPNet) {
+	opts := make([]echo.TrustOption, 0, len(ranges))
+	for _, r := range ranges {
+		opts = append(opts, echo.TrustIPRange(r))
+	}
+	e.SchemeExtractor = echo.ExtractSchemeFromHeaders(opts...)
 }
 
 func EchoError(c echo.Context, err error, code int, msg string) error {

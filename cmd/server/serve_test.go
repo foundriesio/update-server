@@ -88,3 +88,20 @@ func TestServe(t *testing.T) {
 
 	require.NoError(t, syscall.Kill(syscall.Getpid(), syscall.SIGINT))
 }
+
+func TestParseTrustedProxies(t *testing.T) {
+	ranges, err := parseTrustedProxies([]string{"35.191.0.0/16", "2001:db8::/32"})
+	require.NoError(t, err)
+	require.Len(t, ranges, 2)
+	require.Equal(t, "35.191.0.0/16", ranges[0].String())
+	require.Equal(t, "2001:db8::/32", ranges[1].String())
+
+	ranges, err = parseTrustedProxies(nil)
+	require.NoError(t, err)
+	require.Empty(t, ranges)
+
+	for _, bad := range []string{"35.191.19.245", "35.191.0.0/33", "lb.example.com"} {
+		_, err = parseTrustedProxies([]string{"35.191.0.0/16", bad})
+		require.ErrorContains(t, err, "--trusted-proxies", bad)
+	}
+}
