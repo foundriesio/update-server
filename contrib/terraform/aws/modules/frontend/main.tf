@@ -7,7 +7,9 @@
 # the UI port is plain HTTP, and an L4 TLS listener injects no headers, so the
 # server would see "http" and emit http:// URLs. An ALB sets X-Forwarded-Proto
 # natively. Session and CSRF cookies are also Secure+SameSite=Strict, so the
-# browser-facing origin must be HTTPS.
+# browser-facing origin must be HTTPS. The ALB connects to the instance from
+# VPC addresses, which are private, so the server trusts its X-Forwarded-Proto
+# without FIOSERVER_TRUSTED_PROXIES.
 #
 # NLB for the device gateway (var.gateway_port), TCP passthrough only. The
 # server terminates mTLS itself and needs the device's client certificate
