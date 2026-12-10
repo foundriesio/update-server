@@ -6,11 +6,17 @@ package api
 import (
 	"encoding/json"
 	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/foundriesio/update-server/server"
 	"github.com/foundriesio/update-server/storage/users"
 )
 
@@ -98,4 +104,29 @@ func TestApiOAuth2DeviceDeny(t *testing.T) {
 	auth, err := tc.users.GetDeviceAuthByDeviceCode(deviceCode)
 	require.NoError(t, err)
 	require.True(t, auth.Denied)
+}
+
+func TestApiOAuth2DeviceCodeVerificationURIScheme(t *testing.T) {
+	// httptest requests come from 192.0.2.1, a public address.
+	_, proxies, err := net.ParseCIDR("192.0.2.0/24")
+	require.NoError(t, err)
+
+	verificationURI := func(tc *testClient) string {
+		req := httptest.NewRequest(http.MethodPost, "/oauth2/authorization/device/",
+			strings.NewReader(url.Values{"scope": {"devices:read"}}.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("X-Forwarded-Proto", "https")
+		req.Host = "update.example.com"
+		rec := tc.Do(req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		var resp DeviceCodeResponse
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+		return resp.VerificationURI
+	}
+
+	tc := NewTestClient(t)
+	require.Equal(t, "http://update.example.com/auth/activate", verificationURI(tc))
+
+	server.TrustProxies(tc.e, []*net.IPNet{proxies})
+	require.Equal(t, "https://update.example.com/auth/activate", verificationURI(tc))
 }
