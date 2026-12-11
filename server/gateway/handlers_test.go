@@ -756,8 +756,7 @@ func TestEvents(t *testing.T) {
 		eventBadDate = `{"id":"dodo","deviceTime":"omghf",` +
 			`"event":{"correlationId":"feed","ecu":"","targetName":"metam","version":"42"},` +
 			`"eventType":{"id":"dies","version":123}}`
-		eventFixedDate = strings.Replace(eventBadDate, "omghf", time.Now().UTC().Format(time.RFC3339), 1)
-		eventBadId     = `{"id":"","deviceTime":"2023-12-12T12:00:55Z",` +
+		eventBadId = `{"id":"","deviceTime":"2023-12-12T12:00:55Z",` +
 			`"event":{"correlationId":"feed","ecu":"","targetName":"metam","version":"42"},` +
 			`"eventType":{"id":"fraus","version":123}}`
 		eventBadCorrId = `{"id":"kiwi","deviceTime":"2023-12-12T12:00:55Z",` +
@@ -771,7 +770,10 @@ func TestEvents(t *testing.T) {
 
 	tc := NewTestClient(t)
 	_ = tc.POST("/events", 200, eventsGood)
+	// The server stamps the bad date with its own clock, so allow every second the POST spanned.
+	sentAt := time.Now().UTC().Truncate(time.Second)
 	_ = tc.POST("/events", 200, eventsBadData)
+	receivedAt := time.Now().UTC()
 	_ = tc.POST("/events", 400, eventsBadJson)
 
 	eventsFiles, err := tc.fs.Devices.ListFiles(tc.uuid, storage.EventsPrefix, true)
@@ -779,7 +781,12 @@ func TestEvents(t *testing.T) {
 	assert.Len(t, eventsFiles, 1)
 	eventsSaved, err := tc.fs.Devices.ReadFile(tc.uuid, eventsFiles[0])
 	require.NoError(t, err)
-	assert.Equal(t, fmt.Sprintf("%s\n%s\n%s\n", eventSatus, eventFinis, eventFixedDate), eventsSaved)
+	var wantSaved []string
+	for ts := sentAt; !ts.After(receivedAt); ts = ts.Add(time.Second) {
+		eventFixedDate := strings.Replace(eventBadDate, "omghf", ts.Format(time.RFC3339), 1)
+		wantSaved = append(wantSaved, fmt.Sprintf("%s\n%s\n%s\n", eventSatus, eventFinis, eventFixedDate))
+	}
+	assert.Contains(t, wantSaved, eventsSaved)
 }
 
 func TestTufMeta(t *testing.T) {

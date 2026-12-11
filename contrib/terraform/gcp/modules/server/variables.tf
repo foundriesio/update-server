@@ -75,6 +75,17 @@ variable "gateway_port" {
   default     = 8443
 }
 
+variable "trusted_proxies" {
+  type        = list(string)
+  description = <<-EOT
+    CIDR ranges of the proxies in front of the UI. The server trusts their
+    X-Forwarded-Proto, so the URLs the UI displays are https:// rather than
+    http://. Only needed for proxies on public addresses, such as Google's
+    load balancers.
+  EOT
+  default     = []
+}
+
 variable "assign_static_ip" {
   type        = bool
   description = <<-EOT

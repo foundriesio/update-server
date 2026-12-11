@@ -5,6 +5,7 @@ package ui
 
 import (
 	"fmt"
+	"net"
 	"time"
 
 	"github.com/foundriesio/update-server/auth"
@@ -25,7 +26,7 @@ type daemon interface {
 	Shutdown()
 }
 
-func NewServer(ctx context.Context, db *storage.DbHandle, fs *storage.FsHandle, bindAddr, gatewayAddr string) (server.Server, error) {
+func NewServer(ctx context.Context, db *storage.DbHandle, fs *storage.FsHandle, bindAddr, gatewayAddr string, trustedProxies []*net.IPNet) (server.Server, error) {
 	log := context.CtxGetLog(ctx)
 
 	authConfig, err := fs.Auth.GetAuthConfig()
@@ -42,6 +43,7 @@ func NewServer(ctx context.Context, db *storage.DbHandle, fs *storage.FsHandle, 
 		return nil, fmt.Errorf("failed to initialize users storage: %w", err)
 	}
 	e := server.NewEchoServer()
+	server.TrustProxies(e, trustedProxies)
 
 	brandingData, err := fs.Config.ReadBrandingConfig()
 	if err != nil {

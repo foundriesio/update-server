@@ -5,6 +5,7 @@ package main
 
 import (
 	"fmt"
+	"net"
 	"os"
 	"os/signal"
 	"sync"
@@ -20,11 +21,28 @@ import (
 type ServeCmd struct {
 	startedCb func(uiAddress, gatewayAddress string)
 
-	UiAddr      string `default:":8080"`
-	GatewayAddr string `default:":8443"`
+	UiAddr         string   `default:":8080"`
+	GatewayAddr    string   `default:":8443"`
+	TrustedProxies []string `arg:"--trusted-proxies,env:FIOSERVER_TRUSTED_PROXIES" help:"CIDR ranges of reverse proxies on public addresses whose X-Forwarded-Proto the UI trusts"`
+}
+
+func parseTrustedProxies(cidrs []string) ([]*net.IPNet, error) {
+	ranges := make([]*net.IPNet, 0, len(cidrs))
+	for _, cidr := range cidrs {
+		_, ipNet, err := net.ParseCIDR(cidr)
+		if err != nil {
+			return nil, fmt.Errorf("invalid --trusted-proxies entry: %w", err)
+		}
+		ranges = append(ranges, ipNet)
+	}
+	return ranges, nil
 }
 
 func (c *ServeCmd) Run(args CommonArgs) error {
+	trustedProxies, err := parseTrustedProxies(c.TrustedProxies)
+	if err != nil {
+		return err
+	}
 	fs, err := storage.NewFs(args.DataDir)
 	if err != nil {
 		return fmt.Errorf("failed to load filesystem: %w", err)
@@ -36,7 +54,7 @@ func (c *ServeCmd) Run(args CommonArgs) error {
 	if err != nil {
 		return fmt.Errorf("failed to load database: %w", err)
 	}
-	uiServer, err := ui.NewServer(args.ctx, db, fs, c.UiAddr, c.GatewayAddr)
+	uiServer, err := ui.NewServer(args.ctx, db, fs, c.UiAddr, c.GatewayAddr, trustedProxies)
 	if err != nil {
 		return err
 	}

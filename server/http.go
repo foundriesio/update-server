@@ -105,7 +105,7 @@ func adjustConnContext(ctx context.Context, conn net.Conn) context.Context {
 	cid := random.String(10) // No need for uuid, save some space
 	log := context.CtxGetLog(ctx).With("conn_id", cid)
 	// There is nothing meaningful to log before the TLS connection
-	return context.CtxWithLog(ctx, log)
+	return context.CtxWithConnLog(context.CtxWithLog(ctx, log), log)
 }
 
 var (

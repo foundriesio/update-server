@@ -19,6 +19,9 @@ terraform {
 
 locals {
   server_tag = "${var.name_prefix}-server"
+
+  # Where Google's load balancers and health checkers connect to backends from.
+  lb_source_ranges = ["130.211.0.0/22", "35.191.0.0/16"]
 }
 
 resource "google_compute_network" "main" {
@@ -117,7 +120,7 @@ resource "google_compute_firewall" "ui_from_lb" {
   network = google_compute_network.main.id
 
   direction     = "INGRESS"
-  source_ranges = ["130.211.0.0/22", "35.191.0.0/16"]
+  source_ranges = local.lb_source_ranges
   target_tags   = [local.server_tag]
 
   allow {
