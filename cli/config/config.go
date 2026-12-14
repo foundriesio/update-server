@@ -80,6 +80,10 @@ func SaveConfig(configPath string, cfg *Config) error {
 		if err != nil {
 			return fmt.Errorf("failed to get config path: %w", err)
 		}
+		// Only for the default path: a mistyped path given by the user must fail
+		if err := os.MkdirAll(filepath.Dir(configPath), 0700); err != nil {
+			return fmt.Errorf("failed to create config directory: %w", err)
+		}
 	}
 
 	data, err := yaml.Marshal(cfg)
