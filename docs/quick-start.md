@@ -42,23 +42,28 @@ is part of a Yocto Project build with the
 [meta-foundries](https://github.com/foundriesio/meta-foundries) components
 enabled (see [How to build an Update](./build-an-update.md)). Alternatively,
 [fioup](https://github.com/foundriesio/fioup/releases) can enroll a device. To
-enroll with fio-device-register, run this on the device:
+enroll, run this on the device, where `REGISTER` is `fio-device-register` or
+`fioup register`:
 
 ```
-  fio-device-register \
+  sudo ${REGISTER} \
     --device-api=http://<HOSTNAME>:8080/v1/devices \
     --oauth-api=http://<HOSTNAME>:8080/oauth2 \
     --name <device-name> \
     --tag <tag>
 ```
 
-The command prints a user code. Approve it in the web UI, or from a
-computer where `fiocli` is logged in to this server with a token that holds
-the `devices:create` scope:
+fioup also needs `--factory <factory>`.
+
+The command prints a user code. Approve it in the web UI, or with
+`fiocli devices approve`. Approving needs the `devices:create` scope, which
+`fiocli login` does not request by default:
 
 ```
+  fiocli login --scopes devices:read-update,updates:read-update,devices:create \
+    <context-name> http://<HOSTNAME>:8080
   fiocli devices approve <user-code>
 ```
 
-To enroll a device without fio-device-register, see
+To enroll a device without either tool, see
 [Device Registration](./advanced.md#device-registration).
