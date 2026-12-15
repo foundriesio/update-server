@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/foundriesio/update-server/clock"
 	storage "github.com/foundriesio/update-server/storage/gateway"
 	"github.com/labstack/echo/v4"
 )
@@ -47,7 +48,7 @@ func (handlers) eventsUpload(c echo.Context) error {
 			// with the current time.  Normally, the time skew should be within seconds.
 			log.Warn("Invalid event deviceTime, must be RFC3339 - use current time",
 				"error", err, "value", event.DeviceTime, "event", event.Id, "corr-id", event.Event.CorrelationId)
-			event.DeviceTime = time.Now().UTC().Format(time.RFC3339)
+			event.DeviceTime = clock.Now().UTC().Format(time.RFC3339)
 		}
 		validEvents = append(validEvents, event)
 	}
