@@ -746,6 +746,7 @@ func TestInfo(t *testing.T) {
 }
 
 func TestEvents(t *testing.T) {
+	now := time.Date(2024, time.March, 5, 6, 7, 8, 0, time.UTC)
 	var (
 		eventSatus = `{"id":"dead","deviceTime":"2023-12-12T12:00:00Z",` +
 			`"event":{"correlationId":"feed","ecu":"","targetName":"metam","version":"42"},` +
@@ -756,7 +757,7 @@ func TestEvents(t *testing.T) {
 		eventBadDate = `{"id":"dodo","deviceTime":"omghf",` +
 			`"event":{"correlationId":"feed","ecu":"","targetName":"metam","version":"42"},` +
 			`"eventType":{"id":"dies","version":123}}`
-		eventFixedDate = strings.Replace(eventBadDate, "omghf", time.Now().UTC().Format(time.RFC3339), 1)
+		eventFixedDate = strings.Replace(eventBadDate, "omghf", now.Format(time.RFC3339), 1)
 		eventBadId     = `{"id":"","deviceTime":"2023-12-12T12:00:55Z",` +
 			`"event":{"correlationId":"feed","ecu":"","targetName":"metam","version":"42"},` +
 			`"eventType":{"id":"fraus","version":123}}`
@@ -770,6 +771,9 @@ func TestEvents(t *testing.T) {
 	)
 
 	tc := NewTestClient(t)
+	// The handler stamps an event with an invalid deviceTime from its clock; a real one ticks between the POST and the check.
+	clock.Now = func() time.Time { return now }
+	defer func() { clock.Now = time.Now }()
 	_ = tc.POST("/events", 200, eventsGood)
 	_ = tc.POST("/events", 200, eventsBadData)
 	_ = tc.POST("/events", 400, eventsBadJson)
