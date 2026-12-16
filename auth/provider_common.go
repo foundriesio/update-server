@@ -100,9 +100,9 @@ func (p *commonProvider) GetSession(c echo.Context) (*Session, error) {
 	user, err := p.users.GetBySession(sessionID)
 	if user != nil {
 		session := &Session{
-			BaseUrl: c.Scheme() + "://" + c.Request().Host,
+			BaseUrl: selfBaseUrl,
 			User:    user,
-			Client:  newHttpClientWithSessionCookie(cookie),
+			Client:  newSessionClient(c, cookie),
 		}
 		return session, nil
 	}

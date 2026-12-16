@@ -61,6 +61,31 @@ services:
       - ./data:/data
 ```
 
+### Trusting a Proxy on a Public Address
+
+The UI builds the URLs it displays from the scheme of the request: the API
+URLs on the Settings page and the verification URI of the OAuth2 device
+flow. Behind a TLS-terminating proxy the scheme comes from
+`X-Forwarded-Proto`, but only when the proxy connects from a loopback,
+link-local or private address. A proxy on a public address, such as a Google
+Cloud external HTTPS load balancer, is not trusted by default, so the UI
+displays `http://` URLs.
+
+Pass the ranges the proxy connects from to `serve`:
+
+```
+fioserver --datadir /data serve --trusted-proxies 35.191.0.0/16 130.211.0.0/22
+```
+
+`FIOSERVER_TRUSTED_PROXIES` takes the same ranges as a comma-separated list.
+The flag takes precedence.
+
+> [!WARNING]
+> List only ranges that belong to your proxy, and only when the proxy sets
+> `X-Forwarded-Proto` itself instead of passing on the client's value. A
+> client that can reach the UI from a listed range can choose the scheme of
+> the URLs it is shown.
+
 ### Backups
 
 The server stores all of its data under the `--datadir`. This can be

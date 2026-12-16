@@ -17,8 +17,8 @@ import (
 type Session struct {
 	BaseUrl string
 	User    *users.User
-	// Client is an HTTP client that includes the session cookie for making
-	// authenticated requests against the REST api
+	// Client makes authenticated requests against the REST api, served by
+	// this process rather than over the network.
 	Client *http.Client
 }
 

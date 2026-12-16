@@ -52,6 +52,10 @@ module "server" {
   ssh_public_key       = var.ssh_public_key
   enable_ipv6          = var.enable_ipv6
 
+  # The HTTPS LB connects from public addresses, which the server only trusts
+  # for X-Forwarded-Proto when told to.
+  trusted_proxies = module.network.lb_source_ranges
+
   # The load balancers have stable addresses; the instance doesn't need one.
   assign_static_ip = false
 

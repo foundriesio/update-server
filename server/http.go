@@ -42,6 +42,8 @@ func NewServer(ctx context.Context, echo *echo.Echo, name string, bindAddr strin
 		// Set to 5 seconds for now to prevent SlowLoris attack; segregate for user-vs-device facing APIs later.
 		ReadHeaderTimeout: 5 * time.Second,
 	}
+	// Echo's own Server is an unused default. In-process calls take their context from the one that serves.
+	echo.Server = srv
 	// We cannot push request context, but at least make it JSON, show the server name and error file line.
 	echo.StdLogger = context.StdLogAdapter(log, true)
 	return &server{context: ctx, name: name, echo: echo, server: srv}
@@ -103,9 +105,8 @@ func (s server) GetDnsName() (ret string) {
 
 func adjustConnContext(ctx context.Context, conn net.Conn) context.Context {
 	cid := random.String(10) // No need for uuid, save some space
-	log := context.CtxGetLog(ctx).With("conn_id", cid)
 	// There is nothing meaningful to log before the TLS connection
-	return context.CtxWithLog(ctx, log)
+	return context.CtxWithConnId(ctx, cid)
 }
 
 var (
