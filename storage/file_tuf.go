@@ -8,9 +8,11 @@ import (
 	"crypto/cipher"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"io/fs"
 	"os"
@@ -42,7 +44,11 @@ const (
 
 	// hkdfKeyEncSalt is the HKDF salt used to derive the key-file encryption key
 	// from the HMAC secret.
-	hkdfKeyEncSalt = "tuf-key-encryption-v1"
+	hkdfKeyEncSalt = "tuf-key-encryption-v2"
+	// hkdfKeyEncSaltV1 is the HKDF-SHA256 derivation used before SHA-384. Key
+	// files written with it are read but not rewritten, so an older binary can
+	// still load them after a rollback.
+	hkdfKeyEncSaltV1 = "tuf-key-encryption-v1"
 )
 
 // tufRoles are the roles created and managed by the server.
@@ -479,7 +485,13 @@ func (h TufFsHandle) readKey(hmacSecret []byte, role tuf.RoleName) (*tuf.Signer,
 	}
 	plaintext, err := decryptBytes(encKey, []byte(ciphertext))
 	if err != nil {
-		return nil, fmt.Errorf("unable to decrypt %s key: %w", role, err)
+		v1Key, v1Err := deriveKeyEncryptionKeyV1(hmacSecret, role)
+		if v1Err != nil {
+			return nil, v1Err
+		}
+		if plaintext, err = decryptBytes(v1Key, []byte(ciphertext)); err != nil {
+			return nil, fmt.Errorf("unable to decrypt %s key: %w", role, err)
+		}
 	}
 	var key tuf.AtsKey
 	if err := json.Unmarshal(plaintext, &key); err != nil {
@@ -491,8 +503,16 @@ func (h TufFsHandle) readKey(hmacSecret []byte, role tuf.RoleName) (*tuf.Signer,
 // deriveKeyEncryptionKey derives a 32-byte AES key from the HMAC secret, scoped
 // per role.
 func deriveKeyEncryptionKey(hmacSecret []byte, role tuf.RoleName) ([]byte, error) {
+	return hkdfKey(sha512.New384, hmacSecret, hkdfKeyEncSalt, role)
+}
+
+func deriveKeyEncryptionKeyV1(hmacSecret []byte, role tuf.RoleName) ([]byte, error) {
+	return hkdfKey(sha256.New, hmacSecret, hkdfKeyEncSaltV1, role)
+}
+
+func hkdfKey(h func() hash.Hash, hmacSecret []byte, salt string, role tuf.RoleName) ([]byte, error) {
 	key := make([]byte, 32)
-	r := hkdf.New(sha256.New, hmacSecret, []byte(hkdfKeyEncSalt), []byte(role))
+	r := hkdf.New(h, hmacSecret, []byte(salt), []byte(role))
 	if _, err := io.ReadFull(r, key); err != nil {
 		return nil, fmt.Errorf("unable to derive key encryption key: %w", err)
 	}

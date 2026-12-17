@@ -4,6 +4,9 @@
 """Web UI tests for update-server using Playwright."""
 
 import sqlite3
+import subprocess
+import uuid
+from pathlib import Path
 
 import pytest
 
@@ -32,6 +35,41 @@ def test_configs_page_loads(page, update_server):
     assert page.title() == "Global Configs - Foundries Update Server"
     assert page.get_by_role("heading", name="Configurations").is_visible()
     assert page.get_by_role("heading", name="Groups").is_visible()
+
+
+@pytest.mark.parametrize("curve", ["prime256v1", "secp384r1"])
+def test_encrypted_device_configs(page, update_server, fiocli, tmp_path, curve):
+    device = str(uuid.uuid4())
+    key = tmp_path / "device.key"
+    subprocess.run(["openssl", "ecparam", "-name", curve, "-genkey", "-noout",
+                    "-out", key], check=True)
+    cert = subprocess.check_output(["openssl", "req", "-x509", "-new", "-key", key,
+                                    "-subj", f"/CN={device}"], text=True)
+    with sqlite3.connect(update_server / "db.sqlite") as db:
+        db.execute("INSERT INTO devices(uuid, cert) VALUES(?, ?)", (device, cert))
+
+    plaintext = "multi-block config value with UTF-8: café"
+    fiocli("configs", "set", "-d", device, "-e", f"from-cli={plaintext}")
+    url = f"{SERVER_URL}/devices/{device}/configs"
+    page.goto(SERVER_URL)  # Establish the noauth session and its CSRF cookie.
+    assert page.goto(url).ok
+    page.locator('button[name="AddFile"]').click()
+    page.get_by_label("File name", exact=True).fill("from-browser")
+    page.get_by_label("Encrypt file content").check()
+    page.get_by_label("Content", exact=True).fill(plaintext)
+    with page.expect_response(lambda r: r.url == url and r.request.method == "PATCH") as patch:
+        page.get_by_role("button", name="Add Config File", exact=True).click()
+    assert patch.value.ok, patch.value.text()
+
+    response = page.request.get(f"{SERVER_URL}/v1/configs/device/{device}")
+    assert response.ok
+    files = response.json()["Files"]
+    decrypt = Path(__file__).parent / "testdata" / "decrypt-config.go"
+    for name in ["from-cli", "from-browser"]:
+        assert not files[name].get("Unencrypted")
+        result = subprocess.check_output(["go", "run", decrypt, key],
+                                         input=files[name]["Value"], text=True)
+        assert result == plaintext
 
 
 def test_updates_page_loads(page, update_server):

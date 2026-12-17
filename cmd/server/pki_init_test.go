@@ -44,6 +44,7 @@ func TestPkiInit(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, rootCrt.IsCA)
 	require.Equal(t, []string{"example"}, rootCrt.Subject.OrganizationalUnit)
+	require.Equal(t, x509.ECDSAWithSHA384, rootCrt.SignatureAlgorithm)
 
 	roots := x509.NewCertPool()
 	roots.AddCert(rootCrt)
@@ -54,6 +55,7 @@ func TestPkiInit(t *testing.T) {
 	require.Equal(t, "example.com", tlsCrt.Subject.CommonName)
 	require.Equal(t, []string{"example"}, tlsCrt.Subject.OrganizationalUnit)
 	require.False(t, tlsCrt.IsCA)
+	require.Equal(t, x509.ECDSAWithSHA384, tlsCrt.SignatureAlgorithm)
 	_, err = tlsCrt.Verify(x509.VerifyOptions{
 		Roots:     roots,
 		KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
@@ -65,6 +67,7 @@ func TestPkiInit(t *testing.T) {
 	deviceCrt, err := storage.LoadCertPem(fs.Certs, storage.CertsDeviceCaPemFile, x509.ParseCertificate)
 	require.NoError(t, err)
 	require.True(t, deviceCrt.IsCA)
+	require.Equal(t, x509.ECDSAWithSHA384, deviceCrt.SignatureAlgorithm)
 	_, err = deviceCrt.Verify(x509.VerifyOptions{
 		Roots:     roots,
 		KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageAny},

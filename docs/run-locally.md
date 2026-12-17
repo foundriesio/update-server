@@ -56,7 +56,7 @@ seeding) must be done via `run-local.sh`.
 ## What it does
 
 - Builds `bin/fioserver` from source.
-- Creates a self-signed EC P-256 certificate valid for 10 years with
+- Creates a self-signed EC P-384 certificate valid for 10 years with
   `CN=localhost`. The same certificate is reused as the device CA (`cas.pem`)
   so the gateway starts without real Factory PKI. **Dev-only — do not use in
   production.**
