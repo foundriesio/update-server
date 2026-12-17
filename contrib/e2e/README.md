@@ -34,7 +34,7 @@ The following tools must be available on the host:
 - `docker` (with permission to run privileged containers)
 - `openssl`
 - `python3` with `venv`
-- `make`, `git`, `curl`, and a Go toolchain (to build `fioserver` / `fiocli`)
+- `make`, `git`, `curl`, `dpkg-deb`, and a Go toolchain (to build `fioserver` / `fiocli`)
 
 `make build` provisions everything else — the `fioup-e2e` image, the server and
 CLI binaries, `composectl`, a Python virtualenv, and Playwright's Chromium.

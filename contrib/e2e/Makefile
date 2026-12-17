@@ -64,11 +64,13 @@ $(CACHE)/fiocli:
 	make -C ../.. fiocli-linux-amd64
 	cp ../../bin/fiocli-linux-amd64 $(CACHE)/fiocli
 
+# composectl is released as a Debian package only, so take the binary out of it.
 $(CACHE)/composectl:
 	mkdir -p $(CACHE)
-	curl -fsSL -o $@ \
-	  https://github.com/foundriesio/composeapp/releases/download/v96.2.1/composectl_96.2.1_linux_amd64
-	chmod +x $@
+	curl -fsSL -o $@.deb \
+	  https://fioup.foundries.io/pkg/deb/pool/composectl_97.1.1_amd64.deb
+	dpkg-deb --fsys-tarfile $@.deb | tar -x -C $(CACHE) --strip-components=3 ./usr/bin/composectl
+	rm $@.deb
 
 venv: $(CACHE)/venv/bin/activate
 $(CACHE)/venv/bin/activate: requirements.txt
