@@ -96,7 +96,7 @@ resource "aws_iam_role" "server" {
 }
 
 data "aws_iam_policy_document" "server" {
-  # Scoped to exactly the five secrets this deployment owns, not a prefix
+  # Scoped to exactly the four secrets this deployment owns, not a prefix
   # wildcard. Read-only: the instance only ever restores from escrow (see
   # fioserver-bootstrap.sh's State B); Escrow is populated by init-secrets.sh.
   statement {
