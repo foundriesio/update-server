@@ -187,9 +187,11 @@ One way to handle failover would be:
   * `audit`
   * `auth`
   * `certs`
+  * `configs`
   * `devices`
+  * `tuf`
   * `updates`
-  * `users`
+  * `branding`, if you use it
 * Create symlinks from those directories on `/data-nfs` to `/data`.
 * Use litestream to replicate `/data/db.sqlite` to `/data-nfs`
 
