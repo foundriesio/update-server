@@ -41,5 +41,5 @@ Stands up a local development server in one step, defaulting its datadir to
 
 ## Terraform
 
-Packer and Terraform recipes for a single-instance AWS deployment. See the
-[production guide](../docs/production.md).
+Packer and Terraform recipes for a single-instance deployment on AWS or GCP.
+See the [production guide](../docs/production.md).
