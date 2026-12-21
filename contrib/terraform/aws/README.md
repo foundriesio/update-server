@@ -261,9 +261,11 @@ This is automatic. Boot a new instance with an empty data volume and the same
 `hmac.secret`, `auth-config.json`, `certs/` and `tuf/` byte-for-byte, so
 already-enrolled devices keep working without re-enrolment.
 
-To also recover the database, restore the most recent snapshot into a volume,
-attach it, and copy `db.sqlite`, `db.sqlite-wal` and `db.sqlite-shm` into `/data`
-while `fioserver` is stopped.
+To also recover the data, restore the most recent snapshot into a volume,
+attach it, and copy `db.sqlite`, `db.sqlite-wal`, `db.sqlite-shm` and the
+`audit`, `configs`, `devices` and `updates` directories into `/data` (plus
+`branding`, if you use it) while `fioserver` is stopped. Leave `auth`, `certs`
+and `tuf` as the bootstrap restored them.
 
 Check which path a boot took:
 
