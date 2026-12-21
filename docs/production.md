@@ -1,16 +1,21 @@
 # Production Guide
 
-## Deploying on AWS
+A production deployment needs three things beyond running the binary: TLS in
+front of the UI, a copy of the server's secrets that survives losing the host,
+and backups of its data. The Terraform recipes set up all three. This page
+explains what they do, so the same can be done on any other platform.
 
-[contrib/terraform/aws](../contrib/terraform/aws) has Packer and Terraform
-recipes that automate a single-instance AWS deployment: an AMI holding the
-release binary, a persistent EBS volume for the `--datadir`, daily volume
-snapshots, and the irreplaceable secrets (`auth/hmac.secret`, the TUF keys
-and the device PKI) escrowed in AWS Secrets Manager so a replacement instance 
-keeps the same identity.
+## Deploying With Terraform
 
-It offers the choice to use AWS for load balancing or expose the VM directly
-to internet facing traffic.
+[contrib/terraform/aws](../contrib/terraform/aws) and
+[contrib/terraform/gcp](../contrib/terraform/gcp) have Packer and Terraform
+recipes that automate a single-instance deployment: an image holding the
+release binary, a persistent data volume with daily snapshots, and the
+irreplaceable secrets escrowed in the cloud's secret manager so a replacement
+instance keeps the same identity.
+
+The AWS recipe offers the choice to use AWS for load balancing or expose the
+VM directly to internet facing traffic.
 
 ## Deploying Manually
 
@@ -19,9 +24,10 @@ to internet facing traffic.
 The "UI port", default 8080, serves unencrypted HTTP communications.
 When exposing this service to the internet, you will need to secure it
 with TLS. The recommended way for doing this is with a reverse proxy
-handling the TLS termination.
+handling the TLS termination. Any reverse proxy or load balancer that
+terminates TLS works; the Caddy section below is one example.
 
-### Caddy Reverse Proxy
+### Example: Caddy Reverse Proxy
 
 The [Caddy](https://caddyserver.com) project provides an easy-to-use
 reverse proxy with built-in [Let's Encrypt](https://letsencrypt.org/)
@@ -71,11 +77,17 @@ link-local or private address. A proxy on a public address, such as a Google
 Cloud external HTTPS load balancer, is not trusted by default, so the UI
 displays `http://` URLs.
 
-Pass the ranges the proxy connects from to `serve`:
+To fix that, pass the ranges the proxy connects from to `serve`. The ranges
+below belong to the Google Cloud external HTTPS load balancer, so on GCP you
+can run this as it is:
 
 ```
 fioserver --datadir /data serve --trusted-proxies 35.191.0.0/16 130.211.0.0/22
 ```
+
+On any other platform, do not copy these values. Use the ranges your own proxy
+connects from instead. If it connects from a private address, as an AWS
+Application Load Balancer does, you need no flag at all.
 
 `FIOSERVER_TRUSTED_PROXIES` takes the same ranges as a comma-separated list.
 The flag takes precedence.
@@ -86,25 +98,83 @@ The flag takes precedence.
 > client that can reach the UI from a listed range can choose the scheme of
 > the URLs it is shown.
 
-### Backups
+## Secrets
 
-The server stores all of its data under the `--datadir`. This can be
-backed up as needed.
+The server has an identity that cannot be regenerated: the device PKI, the TUF
+keys, and the HMAC secret that encrypts those keys at rest. Enrolled devices
+trust that identity, so a server that starts with new keys orphans every
+device. These make up the identity:
+
+- `<datadir>/auth/hmac.secret`
+- `<datadir>/certs/`: `root.key`, `root.crt`, `device-ca.key`,
+  `device-ca.crt`, `cas.pem`, `tls.key` and `tls.pem`
+- `<datadir>/tuf/`: the four role keys in `keys/`, the `<version>.root.json`
+  files, and `default/`
 
 > [!IMPORTANT]
-> The following files can never be lost:
->  * `<datadir>/auth/hmac.secret`
->  * `<datadir>/tuf/keys/root.key`
->  * `<datadir>/certs/root.key`
->  * `<datadir>/certs/root.crt`
->
-> Store copies of both somewhere safe. If any file is lost it CANNOT be
-> recovered, and you will permanently lose the ability to manage your devices.
+> Keep a copy of the whole of `certs/` and `tuf/`, not only the root keys.
+> Devices authenticate against `certs/cas.pem` and `certs/device-ca.crt`, the
+> TUF metadata chain must match the keys, and `pki-init` refuses to run when
+> any certificate file already exists, so a partial `certs/` cannot be
+> rebuilt. If any file is lost it CANNOT be recovered, and you will
+> permanently lose the ability to manage your devices.
 
-The provided Terraform scripts keep these in AWS/GCP Secret Manager.
+### How the Terraform Recipes Store Them
 
+`scripts/init-secrets.sh` creates the identity on your machine, before the
+instance exists. It runs `auth-init`, `pki-init` and `tuf-init` with a
+`fioserver` binary matching the deployed version in a temporary directory,
+then escrows the result in the cloud's secret manager and removes the
+directory. Four secrets are written:
 
-### HA Failover
+- `hmac-secret` — `auth/hmac.secret`
+- `certs-archive` — a gzipped tar of `certs/`
+- `tuf-archive` — a gzipped tar of `tuf/`
+- `auth-config` — `auth/auth-config.json`, the file passed with
+  `--auth-config-json`
+
+Terraform never creates or writes these secrets. It only looks them up, so
+`terraform apply` fails at once if the script has not run, and no key material
+enters the Terraform state. The instance's IAM role (AWS) or service account
+(GCP) can read exactly these four secrets and write none of them.
+
+On every boot the instance runs `fioserver-bootstrap`. If the data volume
+already holds `tuf/keys/root.key` and `auth/hmac.secret`, it changes nothing.
+If the volume is empty, it restores the four secrets from the escrow
+byte-for-byte. It never generates keys itself: with neither a provisioned
+volume nor an escrow, it fails.
+
+Without Terraform, keep an off-server copy of the same files. On a replacement
+server, restore them into the empty datadir instead of running `pki-init` and
+`tuf-init` again, which would create a new identity.
+
+## Backups
+
+The escrow preserves the server's identity, not its data. The data is the rest
+of the datadir: `db.sqlite`, which holds devices, users, updates and sessions,
+and the `audit`, `configs`, `devices` and `updates` directories.
+
+The Terraform recipes keep the datadir on its own volume, separate from the
+boot disk, so replacing the instance keeps it. The volume is snapshotted every
+24 hours, and snapshots older than `snapshot_retention_days` (60 by default)
+are deleted. On AWS a Data Lifecycle Manager policy selects the volume by its
+`fioserver-backup` tag. On GCP a snapshot schedule is attached to the disk,
+and its snapshots are kept if the disk is deleted.
+
+`terraform destroy` deletes the data volume, deliberately: `prevent_destroy`
+would make `destroy` fail and strand the volume. The snapshots and the escrow
+are the recovery path. Both READMEs have the step-by-step restore runbooks.
+
+> [!NOTE]
+> Snapshots are crash-consistent, not application-consistent. SQLite in WAL
+> mode recovers from them in practice, but running `sqlite3 .backup` before
+> the snapshot, or replicating with [Litestream](https://litestream.io/) as
+> described below, is safer.
+
+Without Terraform, back up the whole datadir on a schedule, and keep the
+identity files from the previous section in a separate, off-server copy.
+
+## HA Failover
 
 The server has a single SQLite database file, `<datadir>/db.sqlite`.
 You can use the [Litestream](https://litestream.io/) project to stream
