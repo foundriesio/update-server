@@ -399,3 +399,15 @@ func TestAppSnapshotTimesUTC(t *testing.T) {
 	assert.Contains(t, html, "Captured: 2026-08-29 22:00:15 UTC")
 	assert.Contains(t, html, "matches the snapshot from 2026-08-29 22:00:27 UTC")
 }
+
+func TestBuildTestRowsUTC(t *testing.T) {
+	completed := int64(1700000045)
+	rows := buildTestRows([]storage.TargetTest{
+		{CreatedOn: 1700000000, CompletedOn: &completed},
+	})
+
+	assert.Equal(t, "Nov 14, 22:13:20 UTC", rows[0].CreatedShort)
+	assert.Equal(t, "2023-11-14 22:13:20 UTC", rows[0].CreatedFull)
+	assert.Equal(t, "Nov 14, 22:14:05 UTC", rows[0].CompletedShort)
+	assert.Equal(t, "2023-11-14 22:14:05 UTC", rows[0].CompletedFull)
+}

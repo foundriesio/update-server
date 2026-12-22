@@ -360,11 +360,11 @@ type testRow struct {
 }
 
 func shortTs(ts int64) string {
-	return time.Unix(ts, 0).Format("Jan 2, 15:04:05")
+	return time.Unix(ts, 0).UTC().Format("Jan 2, 15:04:05 MST")
 }
 
 func fullTs(ts int64) string {
-	return time.Unix(ts, 0).Format(time.RFC3339)
+	return time.Unix(ts, 0).UTC().Format("2006-01-02 15:04:05 MST")
 }
 
 func formatTestDuration(seconds int64) string {
