@@ -42,7 +42,7 @@
           <div class="meta-grid">
             <div class="meta-row">
               <span class="meta-label">Applied at</span>
-              <span class="meta-value is-mono">{{ tsToString .AppliedAt }}</span>
+              <span class="meta-value is-mono">{{ tsToString .AppliedAt | deviceTime }}</span>
             </div>
             <div class="meta-row">
               <span class="meta-label">Files</span>
