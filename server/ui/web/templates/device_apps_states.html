@@ -42,8 +42,8 @@
           <button type="button"
                   class="timeline-dot{{if $s.Changed}} is-changed{{end}}{{if eq $i 0}} is-active{{end}}"
                   data-index="{{$i}}"
-                  title="{{$s.DeviceTime}}{{if $s.Changed}} · CHANGED{{else}} · same{{end}}"
-                  aria-label="Snapshot: {{$s.DeviceTime}}{{if $s.Changed}}, hash changed{{else}}, hash unchanged{{end}}"></button>
+                  title="{{deviceTime $s.DeviceTime}}{{if $s.Changed}} · CHANGED{{else}} · same{{end}}"
+                  aria-label="Snapshot: {{deviceTime $s.DeviceTime}}{{if $s.Changed}}, hash changed{{else}}, hash unchanged{{end}}"></button>
           {{ if not (eq (add $i 1) (len $.Snapshots)) }}<span class="timeline-connector" aria-hidden="true"></span>{{ end }}
           {{ end }}
         </div>
@@ -61,7 +61,7 @@
                 aria-selected="{{if eq $i 0}}true{{else}}false{{end}}">
               <span class="snap-dot" aria-hidden="true"></span>
               <span class="snap-body">
-                <span class="snap-ts">{{$s.DeviceTime}}</span>
+                <span class="snap-ts">{{deviceTime $s.DeviceTime}}</span>
                 <span class="snap-hash">{{$s.Ostree}}</span>
               </span>
               <span class="snap-badge {{if $s.Changed}}snap-badge-changed{{else}}snap-badge-same{{end}}">{{if $s.Changed}}CHANGED{{else}}SAME{{end}}</span>
@@ -75,7 +75,7 @@
           <div class="detail-panel" data-index="{{$i}}"{{if ne $i 0}} hidden{{end}}>
 
             <div class="detail-header">
-              <span class="detail-ts">Captured: {{$s.DeviceTime}}</span>
+              <span class="detail-ts">Captured: {{deviceTime $s.DeviceTime}}</span>
               <div class="detail-hash-row">
                 <span class="detail-hash-label">OSTree</span>
                 <code class="detail-hash-code" title="{{$s.Ostree}}">{{$s.Ostree}}</code>
@@ -91,7 +91,7 @@
             </div>
 
             {{ if not $s.Changed }}
-            <div class="same-state-note">Hash unchanged. App state matches the snapshot from {{$s.RefTs}}.</div>
+            <div class="same-state-note">Hash unchanged. App state matches the snapshot from {{deviceTime $s.RefTs}}.</div>
             {{ end }}
 
             {{ if $s.Apps }}

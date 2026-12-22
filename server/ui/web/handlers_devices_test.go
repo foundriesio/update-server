@@ -378,3 +378,24 @@ func TestBuildUpdateStepsUTC(t *testing.T) {
 		t.Errorf("duration = %q, elapsed = %q, want 4s and +4s", duration, steps[1].Elapsed)
 	}
 }
+
+func TestAppSnapshotTimesUTC(t *testing.T) {
+	ctx := struct {
+		baseCtx
+		Device    api.Device
+		Snapshots []appSnapshot
+	}{
+		Snapshots: buildAppSnapshots([]storage.AppsStates{
+			{DeviceTime: "2026-08-30T00:00:27+02:00", Ostree: "abc"},
+			{DeviceTime: "2026-08-29T22:00:15Z", Ostree: "abc"},
+		}),
+	}
+	var rendered strings.Builder
+	require.NoError(t, templates.Templates.ExecuteTemplate(&rendered, "device_apps_states.html", ctx))
+	html := rendered.String()
+	assert.Contains(t, html, `title="2026-08-29 22:00:27 UTC · CHANGED"`)
+	assert.Contains(t, html, `aria-label="Snapshot: 2026-08-29 22:00:27 UTC, hash changed"`)
+	assert.Contains(t, html, `class="snap-ts">2026-08-29 22:00:27 UTC<`)
+	assert.Contains(t, html, "Captured: 2026-08-29 22:00:15 UTC")
+	assert.Contains(t, html, "matches the snapshot from 2026-08-29 22:00:27 UTC")
+}

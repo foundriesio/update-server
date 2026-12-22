@@ -334,10 +334,11 @@ type appSnapshot struct {
 
 func buildAppSnapshots(states []storage.AppsStates) []appSnapshot {
 	out := make([]appSnapshot, len(states))
-	var refTs string
+	var refTs, previousOstree string
 	for i, s := range states {
-		changed := i == 0 || s.Ostree != states[i-1].Ostree
+		changed := i == 0 || s.Ostree != previousOstree
 		if changed {
+			previousOstree = s.Ostree
 			refTs = s.DeviceTime
 		}
 		out[i] = appSnapshot{AppsStates: s, Changed: changed, RefTs: refTs}
