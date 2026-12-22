@@ -7,7 +7,7 @@ explains what they do, so the same can be done on any other platform.
 
 ## Deploying With Terraform
 
-Terraform is our tested and recommended way to deploy to production.
+Terraform is the tested and recommended way to deploy to production.
 
 [contrib/terraform/aws](../contrib/terraform/aws) and
 [contrib/terraform/gcp](../contrib/terraform/gcp) have Packer and Terraform
