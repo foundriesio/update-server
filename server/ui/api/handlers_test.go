@@ -758,6 +758,7 @@ func TestApiUpdateList(t *testing.T) {
 	// Synthetic tag validation - create a bad tag on disk - request must still return 404
 	require.NoError(t, tc.fs.Updates.Rollouts.WriteFile("update42", "rollout1", "foo"))
 	tc.GET("/updates?tag=bad^tag", 404)
+	tc.GET("/updates?tag=main%2Bdev", 404)
 }
 
 func TestApiUpdateDelete(t *testing.T) {
@@ -872,6 +873,10 @@ func TestApiRolloutGet(t *testing.T) {
 	require.NoError(t, tc.fs.Updates.Rollouts.WriteFile("update", "omg+", "foo"))
 	tc.GET("/updates/update=bad/rollouts/rollout1", 404)
 	tc.GET("/updates/update/rollouts/omg+", 404)
+	for _, name := range []string{".", "..", strings.Repeat("a", 81)} {
+		body := tc.GET("/updates/update/rollouts/"+name, http.StatusNotFound)
+		require.Contains(t, string(body), "Rollout name must match")
+	}
 }
 
 func TestApiRolloutPut(t *testing.T) {
@@ -1685,7 +1690,8 @@ func TestApiConfigsUpload(t *testing.T) {
 func TestApiUpdateCreate(t *testing.T) {
 	tc := NewTestClient(t)
 
-	validTargets := `{"signed": {"targets": {"foo": {"custom": {"tags": ["main"]}}}}}`
+	maxTag := "main-" + strings.Repeat("a", 75)
+	validTargets := `{"signed": {"targets": {"foo": {"custom": {"tags": ["main", "1", "` + maxTag + `"]}}}}}`
 
 	validTar := tarBuffer(t, map[string]string{
 		"tuf/root.json":              `{"signed":{}}`,
@@ -1793,6 +1799,25 @@ func TestApiUpdateCreate(t *testing.T) {
 	// Invalid gzip stream
 	tc.POST("/updates/main/v-bad3", 500, strings.NewReader("not-gzip-data"),
 		"Content-Type", "application/gzip")
+
+	for _, name := range []string{".", "..", ".hidden", "_name", "-name", "main+dev", strings.Repeat("a", 81)} {
+		body := tc.POST("/updates/main/"+name, http.StatusNotFound, bytes.NewReader(validTar.Bytes()),
+			"Content-Type", "application/x-tar")
+		require.Contains(t, string(body), "Update name must match")
+
+		body = tc.POST("/updates/"+name+"/bad-tag", http.StatusNotFound, bytes.NewReader(validTar.Bytes()),
+			"Content-Type", "application/x-tar")
+		require.Contains(t, string(body), "Tag must match")
+	}
+	for _, name := range []string{"1", "v1.0-rc_" + strings.Repeat("a", 72)} {
+		tc.POST("/updates/main/"+name, http.StatusCreated, bytes.NewReader(validTar.Bytes()),
+			"Content-Type", "application/x-tar")
+	}
+
+	tc.POST("/updates/1/short-tag", http.StatusCreated, bytes.NewReader(validTar.Bytes()),
+		"Content-Type", "application/x-tar")
+	tc.POST("/updates/"+maxTag+"/long-tag", http.StatusCreated, bytes.NewReader(validTar.Bytes()),
+		"Content-Type", "application/x-tar")
 
 	// Invalid update path params
 	tc.POST("/updates/../../etc/v1.0", 404, bytes.NewReader(validTar.Bytes()),

@@ -283,8 +283,8 @@ func validateUpdateParams(next echo.HandlerFunc) echo.HandlerFunc {
 }
 
 const (
-	validTagRegex     = `^[a-zA-Z0-9_\-\.\+]+$`
-	validUpdateRegex  = `^[a-zA-Z0-9_\-\.]+$`
+	validUpdateRegex  = `^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$`
+	validTagRegex     = validUpdateRegex
 	validRolloutRegex = validUpdateRegex
 )
 
