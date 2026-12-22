@@ -7,6 +7,8 @@ explains what they do, so the same can be done on any other platform.
 
 ## Deploying With Terraform
 
+Terraform is our tested and recommended way to deploy to production.
+
 [contrib/terraform/aws](../contrib/terraform/aws) and
 [contrib/terraform/gcp](../contrib/terraform/gcp) have Packer and Terraform
 recipes that automate a single-instance deployment: an image holding the
