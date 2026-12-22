@@ -248,3 +248,18 @@ func TestAppliedConfigsTimeUTC(t *testing.T) {
 	require.NoError(t, templates.Templates.ExecuteTemplate(&rendered, "applied_configs_item.html", ctx))
 	assert.Contains(t, rendered.String(), "2023-11-14 22:13:20 UTC")
 }
+
+func TestGlobalConfigsCreatedTimeUTC(t *testing.T) {
+	ctx := struct {
+		baseCtx
+		Configs api.ConfigFileSet
+		Groups  []string
+		CanEdit bool
+		PubKey  *devicePublicKey
+	}{}
+	ctx.Configs.CreatedAt = 1700000000
+
+	var rendered bytes.Buffer
+	require.NoError(t, templates.Templates.ExecuteTemplate(&rendered, "configs_list.html", ctx))
+	assert.Contains(t, rendered.String(), "2023-11-14 22:13:20 UTC")
+}
