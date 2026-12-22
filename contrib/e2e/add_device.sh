@@ -1,7 +1,7 @@
 #!/bin/bash -e
 #
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-# SPDX-License-Identifier: BSD-3-Clause-Clear
+# SPDX-License-Identifier: BSD-3-Clause
 #
 # Generate device credentials and sign the CSR with a self-signed root CA.
 # Usage: add_device.sh <DATA_DIR> [HOSTNAME] [FACTORY]

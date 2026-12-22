@@ -1,5 +1,5 @@
 // Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-// SPDX-License-Identifier: BSD-3-Clause-Clear
+// SPDX-License-Identifier: BSD-3-Clause
 
 // gen-certs generates a CA, a server TLS cert, and N device leaf certs for
 // the fioserver perf test. All crypto happens in-process (no openssl forks)

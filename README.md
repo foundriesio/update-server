@@ -85,4 +85,4 @@ A "devshell" is also included that can be used for local development:
 ***NOTE***: This repository uses Git-LFS. You'll need this installed to use the web UI.
 
 ## License
-*update-server* is under the [BSD 3-Clause Clear](./LICENSE.txt) license.
+*update-server* is under the [BSD 3-Clause](./LICENSE.txt) license.

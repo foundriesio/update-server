@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-# SPDX-License-Identifier: BSD-3-Clause-Clear
+# SPDX-License-Identifier: BSD-3-Clause
 #
 # Generates the update server's hmac secret, PKI (root CA, TLS cert, device
 # CA), and TUF keys locally, then escrows them in AWS Secrets Manager. This is

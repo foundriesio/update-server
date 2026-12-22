@@ -1,5 +1,5 @@
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-# SPDX-License-Identifier: BSD-3-Clause-Clear
+# SPDX-License-Identifier: BSD-3-Clause
 #
 # Builds the AMI that both Terraform examples deploy: Debian 13 plus the
 # fioserver release binary, the systemd units, and a read-only root filesystem.

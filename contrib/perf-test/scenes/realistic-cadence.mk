@@ -1,5 +1,5 @@
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-# SPDX-License-Identifier: BSD-3-Clause-Clear
+# SPDX-License-Identifier: BSD-3-Clause
 
 # Realistic-cadence scene: RealisticDeviceUser polls every 300s ±60s and
 # scatters boot times across BOOT_JITTER seconds (default 30 here, override

@@ -1,5 +1,5 @@
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-# SPDX-License-Identifier: BSD-3-Clause-Clear
+# SPDX-License-Identifier: BSD-3-Clause
 #
 # Builds the image that the Terraform example deploys: Debian 13 plus the
 # fioserver release binary, the systemd units, and a read-only root filesystem.

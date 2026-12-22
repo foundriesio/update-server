@@ -1,5 +1,5 @@
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-# SPDX-License-Identifier: BSD-3-Clause-Clear
+# SPDX-License-Identifier: BSD-3-Clause
 #
 # Update server behind load balancers: a global external HTTPS LB terminates
 # TLS for the UI with a Google-managed certificate, and a regional external

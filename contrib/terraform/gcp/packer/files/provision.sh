@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-# SPDX-License-Identifier: BSD-3-Clause-Clear
+# SPDX-License-Identifier: BSD-3-Clause
 #
 # Bake-time provisioning: install the server, the units, and then relocate every
 # mutable path so the root filesystem can be mounted read-only.

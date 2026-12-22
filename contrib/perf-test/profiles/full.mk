@@ -1,5 +1,5 @@
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-# SPDX-License-Identifier: BSD-3-Clause-Clear
+# SPDX-License-Identifier: BSD-3-Clause
 
 # Today's implicit default, made explicit and reusable by name. Spawn rate
 # stays at 80/s regardless of scale — see README's "Notes" section on why

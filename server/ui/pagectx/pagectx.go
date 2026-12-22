@@ -1,5 +1,5 @@
 // Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-// SPDX-License-Identifier: BSD-3-Clause-Clear
+// SPDX-License-Identifier: BSD-3-Clause
 
 // Package pagectx holds the shared "base" page context types used to render
 // HTML pages that extend base.html. It lives in a dependency-free leaf package

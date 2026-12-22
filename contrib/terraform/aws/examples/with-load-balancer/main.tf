@@ -1,5 +1,5 @@
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-# SPDX-License-Identifier: BSD-3-Clause-Clear
+# SPDX-License-Identifier: BSD-3-Clause
 #
 # Update server behind load balancers: an ALB terminates TLS for the UI with an
 # ACM certificate, and an NLB passes the device gateway through untouched.

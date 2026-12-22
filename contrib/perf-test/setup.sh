@@ -1,6 +1,6 @@
 #!/bin/bash -e
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-# SPDX-License-Identifier: BSD-3-Clause-Clear
+# SPDX-License-Identifier: BSD-3-Clause
 
 DATADIR=/data
 NUM_DEVICES=5000

@@ -1,5 +1,5 @@
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-# SPDX-License-Identifier: BSD-3-Clause-Clear
+# SPDX-License-Identifier: BSD-3-Clause
 
 # Stage 1: build fioserver and gen-certs from source
 FROM public.ecr.aws/docker/library/golang:1.27.3 AS builder
