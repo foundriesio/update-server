@@ -18,6 +18,21 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func TestUpdatesTemplateUploadTimeUTC(t *testing.T) {
+	ctx := struct {
+		baseCtx
+		Updates   []api.Update
+		CanDelete bool
+	}{
+		Updates: []api.Update{{Name: "148", UploadedAt: 1700000000}},
+	}
+	var buf bytes.Buffer
+	if err := templates.Templates.ExecuteTemplate(&buf, "updates.html", ctx); err != nil {
+		t.Fatal(err)
+	}
+	assert.Contains(t, buf.String(), "2023-11-14 22:13:20 UTC")
+}
+
 func TestUpdatesTemplateDeleteEligibility(t *testing.T) {
 	for _, canDelete := range []bool{true, false} {
 		ctx := struct {
@@ -313,7 +328,7 @@ func TestUpdateTemplatePopulated(t *testing.T) {
 		TufJson:       "{}",
 		LatestTarget:  target,
 		TufMetadata: []tufMetadataItem{
-			{Name: "Root", Expires: "2031-01-01T00:00:00Z"},
+			{Name: "Root", Expires: "2031-01-01T00:00:00+02:00"},
 			{Name: "Timestamp", Expires: "2031-01-01T00:00:00Z"},
 			{Name: "Snapshot", Expires: "2031-01-01T00:00:00Z"},
 			{Name: "Targets", Expires: "2031-01-01T00:00:00Z"},
@@ -331,6 +346,7 @@ func TestUpdateTemplatePopulated(t *testing.T) {
 	assert.Contains(t, html, "Release manifest")
 	assert.NotContains(t, html, "devices succeeded")
 	assert.Contains(t, html, ">Valid<")
+	assert.Contains(t, html, "2030-12-31 22:00:00 UTC")
 
 	nginxIdx := strings.Index(html, "nginx")
 	shellIdx := strings.Index(html, "shellhttpd")
