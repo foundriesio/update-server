@@ -363,3 +363,18 @@ func TestBuildUpdateStepsNilSuccessIsNotFailure(t *testing.T) {
 		t.Errorf("duration = %q, want 0s", duration)
 	}
 }
+
+func TestBuildUpdateStepsUTC(t *testing.T) {
+	events := []storage.DeviceUpdateEvent{
+		{DeviceTime: "2026-08-30T00:00:27+02:00"},
+		{DeviceTime: "2026-08-29T22:00:31Z"},
+	}
+
+	steps, duration, _ := buildUpdateSteps(events)
+	if steps[0].Time != "22:00:27 UTC" || steps[1].Time != "22:00:31 UTC" {
+		t.Errorf("unexpected step times %q and %q", steps[0].Time, steps[1].Time)
+	}
+	if duration != "4s" || steps[1].Elapsed != "+4s" {
+		t.Errorf("duration = %q, elapsed = %q, want 4s and +4s", duration, steps[1].Elapsed)
+	}
+}

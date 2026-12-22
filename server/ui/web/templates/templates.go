@@ -33,6 +33,14 @@ func FormatDate(ts int64) string {
 	return time.Unix(ts, 0).UTC().Format(dateLayout)
 }
 
+func formatDeviceTime(s string) string {
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return s
+	}
+	return t.UTC().Format("2006-01-02 15:04:05 MST")
+}
+
 // RelativeTime renders ts relative to now ("5 minutes ago"), falling back to
 // FormatDate after maxRelativeAge.
 func RelativeTime(now time.Time, ts int64) string {
@@ -150,7 +158,8 @@ func init() {
 		"tsToString": func(ts int64) string {
 			return time.Unix(ts, 0).UTC().Format(time.RFC3339)
 		},
-		"tsToDate": FormatDate,
+		"tsToDate":   FormatDate,
+		"deviceTime": formatDeviceTime,
 		"tsToAgo": func(ts int64) string {
 			return RelativeTime(clock.Now(), ts)
 		},
