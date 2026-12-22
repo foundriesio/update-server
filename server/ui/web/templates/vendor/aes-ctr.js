@@ -1,4 +1,6 @@
 /*
+ * SPDX-License-Identifier: MIT
+ *
  * Browser bundle of @noble/ciphers 2.4.0, built with esbuild 0.28.2.
  * entry.js: export { ctr } from '@noble/ciphers/aes.js';
  * esbuild entry.js --format=esm --bundle --outfile=aes-ctr.js
