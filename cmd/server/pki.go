@@ -16,9 +16,9 @@ import (
 	"time"
 )
 
-// generateEcKey creates a new EC P-256 private key.
+// generateEcKey creates a new EC P-384 private key, the CNSA 1.0 curve.
 func generateEcKey() (*ecdsa.PrivateKey, error) {
-	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	priv, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		return nil, fmt.Errorf("unexpected error generating private key: %w", err)
 	}
@@ -96,7 +96,7 @@ func buildCsr(dnsName string, ip net.IP, ou string) (*ecdsa.PrivateKey, []byte, 
 			CommonName:         dnsName,
 			OrganizationalUnit: []string{ou},
 		},
-		SignatureAlgorithm: x509.ECDSAWithSHA256,
+		SignatureAlgorithm: x509.ECDSAWithSHA384,
 		DNSNames:           []string{dnsName},
 	}
 	if ip != nil {

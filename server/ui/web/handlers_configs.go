@@ -36,13 +36,12 @@ func (h handlers) configsList(c echo.Context) error {
 		Configs api.ConfigFileSet
 		Groups  []string
 		CanEdit bool
-		PubKey  string
+		PubKey  *devicePublicKey
 	}{
 		baseCtx: h.baseCtx(c, "Global Configs", "configs"),
 		Configs: configs,
 		Groups:  groups,
 		CanEdit: h.configsEditable(c),
-		PubKey:  "",
 	}
 	return h.templates.ExecuteTemplate(c.Response(), "configs_list.html", ctx)
 }
@@ -88,14 +87,13 @@ func (h handlers) configsGroupItem(c echo.Context) error {
 		Configs api.ConfigFileSet
 		History []historyRevision
 		CanEdit bool
-		PubKey  string
+		PubKey  *devicePublicKey
 	}{
 		baseCtx: h.baseCtx(c, fmt.Sprintf("Group \"%s\" Configs", group), "configs"),
 		Group:   group,
 		Configs: configs,
 		History: buildHistoryRevisions(history),
 		CanEdit: h.configsEditable(c),
-		PubKey:  "",
 	}
 	return h.templates.ExecuteTemplate(c.Response(), "configs_item.html", ctx)
 }
@@ -149,7 +147,7 @@ func (h handlers) configsDeviceItem(c echo.Context) error {
 		Configs api.ConfigFileSet
 		History []historyRevision
 		CanEdit bool
-		PubKey  string
+		PubKey  *devicePublicKey
 	}{
 		baseCtx: h.baseCtx(c, fmt.Sprintf("Device \"%s\" Configs", uuid), "devices"),
 		Device:  device,
@@ -275,21 +273,25 @@ func (h handlers) configsDeleteConfigFile(c echo.Context, apiUrl string) error {
 	return c.NoContent(http.StatusOK)
 }
 
-func parseDevicePublicKey(certPem string) (string, error) {
+type devicePublicKey struct {
+	Curve string
+	Raw   string
+}
+
+func parseDevicePublicKey(certPem string) (*devicePublicKey, error) {
 	certPem = strings.TrimSpace(certPem)
 	if len(certPem) == 0 {
-		return "", nil
+		return nil, nil
 	}
 	if cert, err := storage.PemBytesToObject([]byte(certPem), x509.ParseCertificate); err != nil {
-		return "", err
+		return nil, err
 	} else if pubkey, ok := cert.PublicKey.(*ecdsa.PublicKey); !ok {
-		return "", fmt.Errorf("unsupported device certificate key type %T, must be ecdsa", cert.PublicKey)
+		return nil, fmt.Errorf("unsupported device certificate key type %T, must be ecdsa", cert.PublicKey)
 	} else if dh, err := pubkey.ECDH(); err != nil {
-		return "", fmt.Errorf("failed to initialize ECDH key exchange: %w", err)
-	} else if dh.Curve() != ecdh.P256() {
-		return "", fmt.Errorf("unsupported device certificate key curve %s, must be P256", pubkey.Params().Name)
+		return nil, fmt.Errorf("failed to initialize ECDH key exchange: %w", err)
+	} else if dh.Curve() != ecdh.P256() && dh.Curve() != ecdh.P384() {
+		return nil, fmt.Errorf("unsupported device certificate key curve %s, must be P-256 or P-384", pubkey.Params().Name)
 	} else {
-		// Pass only alphanumeric characters and dash for safe JavaScript injection in a template.
-		return base64.RawURLEncoding.EncodeToString(dh.Bytes()), nil
+		return &devicePublicKey{Curve: pubkey.Params().Name, Raw: base64.RawURLEncoding.EncodeToString(dh.Bytes())}, nil
 	}
 }

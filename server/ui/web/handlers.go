@@ -64,6 +64,7 @@ func RegisterHandlers(e *echo.Echo, storage *users.Storage, authProvider auth.Pr
 	e.POST("/auth/deny-activation", h.authDeviceDeny, h.requireSession, rateLimiter)
 
 	e.GET("/css/:filename", h.css, middleware.Gzip())
+	e.FileFS("/js/aes-ctr.js", "vendor/aes-ctr.js", templates.Assets, middleware.Gzip())
 	e.GET("/branding/:filename", h.brandingAsset)
 	e.GET("/favicon", h.favicon)
 
