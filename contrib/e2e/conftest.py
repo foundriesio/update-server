@@ -276,15 +276,14 @@ def _install_device_creds(client: "DockerClient", update_server: Path, sota_toml
 
 
 def _await_registered_device(stdout: str, stderr: str) -> dict:
-    """Poll the user API until the device shows up (registered via mTLS check-in)."""
+    """Find the checked-in device among any unconnected test devices."""
     try:
         resp = requests.get(f"http://localhost:{SERVER_UI_PORT}/v1/devices", timeout=5)
         resp.raise_for_status()
-        devices = resp.json()
-        if devices and devices[0].get("last-seen", 0) > 0:
-            device = devices[0]
-            print(f"[setup] Device registered: {device['uuid']}", flush=True)
-            return device
+        for device in resp.json():
+            if device.get("last-seen", 0) > 0:
+                print(f"[setup] Device registered: {device['uuid']}", flush=True)
+                return device
     except requests.exceptions.RequestException as exc:
         print(f"[setup] failed to checkin with: stdout({stdout}) stderr({stderr})", flush=True)
         pytest.fail(f"update-server /v1/devices request failed: {exc}")
