@@ -207,10 +207,6 @@ type updateStep struct {
 	Time    string
 }
 
-// updateStepTimeFormat is the clock-only display format for a step's
-// timestamp in the lifecycle stepper, e.g. "09:00:28".
-const updateStepTimeFormat = "15:04:05"
-
 // buildUpdateSteps enriches events (chronological, per the device-gateway
 // API) with per-step elapsed time and failure state, and reports the
 // update's overall pass/fail and total duration.
@@ -226,12 +222,16 @@ func buildUpdateSteps(events []storage.DeviceUpdateEvent) (steps []updateStep, d
 	prev := start
 	for i, ev := range events {
 		t := parseDeviceTime(ev.DeviceTime)
+		stepTime := ev.DeviceTime
+		if !t.IsZero() {
+			stepTime = t.UTC().Format("15:04:05 MST")
+		}
 		stepFailed := ev.Event.Success != nil && !*ev.Event.Success
 		steps[i] = updateStep{
 			DeviceUpdateEvent: ev,
 			Failed:            stepFailed,
 			Elapsed:           "+" + formatDuration(t.Sub(prev)),
-			Time:              t.Format(updateStepTimeFormat),
+			Time:              stepTime,
 		}
 		failed = failed || stepFailed
 		prev = t
@@ -334,10 +334,11 @@ type appSnapshot struct {
 
 func buildAppSnapshots(states []storage.AppsStates) []appSnapshot {
 	out := make([]appSnapshot, len(states))
-	var refTs string
+	var refTs, previousOstree string
 	for i, s := range states {
-		changed := i == 0 || s.Ostree != states[i-1].Ostree
+		changed := i == 0 || s.Ostree != previousOstree
 		if changed {
+			previousOstree = s.Ostree
 			refTs = s.DeviceTime
 		}
 		out[i] = appSnapshot{AppsStates: s, Changed: changed, RefTs: refTs}
@@ -359,11 +360,11 @@ type testRow struct {
 }
 
 func shortTs(ts int64) string {
-	return time.Unix(ts, 0).Format("Jan 2, 15:04:05")
+	return time.Unix(ts, 0).UTC().Format("Jan 2, 15:04:05 MST")
 }
 
 func fullTs(ts int64) string {
-	return time.Unix(ts, 0).Format(time.RFC3339)
+	return time.Unix(ts, 0).UTC().Format("2006-01-02 15:04:05 MST")
 }
 
 func formatTestDuration(seconds int64) string {

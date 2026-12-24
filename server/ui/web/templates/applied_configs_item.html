@@ -15,7 +15,7 @@
             <h1 class="heading heading--page">{{if .Device.Labels.name}}{{.Device.Labels.name}}{{else}}{{.Device.Uuid}}{{end}}</h1>
             {{ if .Device.Status }}
             <a href="/devices/{{.Device.Uuid}}/updates/{{.Device.Status.CorrelationId}}"
-               title="Target: {{.Device.Status.TargetName}}&#10;Time: {{.Device.Status.DeviceTime}}"
+               title="Target: {{.Device.Status.TargetName}}&#10;Time: {{deviceTime .Device.Status.DeviceTime}}"
                class="status-indicator">
               <span class="status-indicator__dot{{if contains .Device.Status.Status "failed"}} is-danger{{end}}"></span>
               {{.Device.Status.Status}}
@@ -42,7 +42,7 @@
           <div class="meta-grid">
             <div class="meta-row">
               <span class="meta-label">Applied at</span>
-              <span class="meta-value is-mono">{{ tsToString .AppliedAt }}</span>
+              <span class="meta-value is-mono">{{ tsToString .AppliedAt | deviceTime }}</span>
             </div>
             <div class="meta-row">
               <span class="meta-label">Files</span>

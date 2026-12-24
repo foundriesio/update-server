@@ -134,7 +134,7 @@
                 {{ end }}
               </div>
               {{ if .Expires }}
-              <span class="trust-item__expiry">{{ rfc3339ToDate .Expires }}</span>
+              <span class="trust-item__expiry">{{ deviceTime .Expires }}</span>
               {{ else }}
               <span class="cell-empty">No expiration reported</span>
               {{ end }}

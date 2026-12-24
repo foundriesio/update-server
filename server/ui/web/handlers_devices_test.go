@@ -363,3 +363,51 @@ func TestBuildUpdateStepsNilSuccessIsNotFailure(t *testing.T) {
 		t.Errorf("duration = %q, want 0s", duration)
 	}
 }
+
+func TestBuildUpdateStepsUTC(t *testing.T) {
+	events := []storage.DeviceUpdateEvent{
+		{DeviceTime: "2026-08-30T00:00:27+02:00"},
+		{DeviceTime: "2026-08-29T22:00:31Z"},
+	}
+
+	steps, duration, _ := buildUpdateSteps(events)
+	if steps[0].Time != "22:00:27 UTC" || steps[1].Time != "22:00:31 UTC" {
+		t.Errorf("unexpected step times %q and %q", steps[0].Time, steps[1].Time)
+	}
+	if duration != "4s" || steps[1].Elapsed != "+4s" {
+		t.Errorf("duration = %q, elapsed = %q, want 4s and +4s", duration, steps[1].Elapsed)
+	}
+}
+
+func TestAppSnapshotTimesUTC(t *testing.T) {
+	ctx := struct {
+		baseCtx
+		Device    api.Device
+		Snapshots []appSnapshot
+	}{
+		Snapshots: buildAppSnapshots([]storage.AppsStates{
+			{DeviceTime: "2026-08-30T00:00:27+02:00", Ostree: "abc"},
+			{DeviceTime: "2026-08-29T22:00:15Z", Ostree: "abc"},
+		}),
+	}
+	var rendered strings.Builder
+	require.NoError(t, templates.Templates.ExecuteTemplate(&rendered, "device_apps_states.html", ctx))
+	html := rendered.String()
+	assert.Contains(t, html, `title="2026-08-29 22:00:27 UTC · CHANGED"`)
+	assert.Contains(t, html, `aria-label="Snapshot: 2026-08-29 22:00:27 UTC, hash changed"`)
+	assert.Contains(t, html, `class="snap-ts">2026-08-29 22:00:27 UTC<`)
+	assert.Contains(t, html, "Captured: 2026-08-29 22:00:15 UTC")
+	assert.Contains(t, html, "matches the snapshot from 2026-08-29 22:00:27 UTC")
+}
+
+func TestBuildTestRowsUTC(t *testing.T) {
+	completed := int64(1700000045)
+	rows := buildTestRows([]storage.TargetTest{
+		{CreatedOn: 1700000000, CompletedOn: &completed},
+	})
+
+	assert.Equal(t, "Nov 14, 22:13:20 UTC", rows[0].CreatedShort)
+	assert.Equal(t, "2023-11-14 22:13:20 UTC", rows[0].CreatedFull)
+	assert.Equal(t, "Nov 14, 22:14:05 UTC", rows[0].CompletedShort)
+	assert.Equal(t, "2023-11-14 22:14:05 UTC", rows[0].CompletedFull)
+}

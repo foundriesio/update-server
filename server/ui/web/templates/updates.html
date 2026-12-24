@@ -27,7 +27,7 @@
         <tr class="update-row" data-href="/updates/{{ $update.Name }}">
           <td class="cell-name"><a href="/updates/{{ $update.Name }}">{{ $update.Name }}</a></td>
           <td><span class="chip chip-tag">{{ $update.Tag }}</span></td>
-          <td class="cell-ts">{{ tsToString $update.UploadedAt }}</td>
+          <td class="cell-ts">{{ tsToString $update.UploadedAt | deviceTime }}</td>
           <td>{{ $update.DeviceCount }}</td>
           <td class="cell-uploaded-by">{{ $update.UploadedBy }}</td>
           <td class="cell-delete">

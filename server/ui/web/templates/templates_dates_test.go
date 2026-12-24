@@ -73,3 +73,15 @@ func TestFormatDateIgnoresLocalZone(t *testing.T) {
 		t.Errorf("FormatDate() = %q, want %q", got, want)
 	}
 }
+
+func TestFormatDeviceTime(t *testing.T) {
+	for _, tt := range []struct{ input, want string }{
+		{"2026-08-29T22:00:27Z", "2026-08-29 22:00:27 UTC"},
+		{"2026-08-30T00:00:27+02:00", "2026-08-29 22:00:27 UTC"},
+		{"invalid", "invalid"},
+	} {
+		if got := formatDeviceTime(tt.input); got != tt.want {
+			t.Errorf("formatDeviceTime(%q) = %q, want %q", tt.input, got, tt.want)
+		}
+	}
+}
